@@ -1,0 +1,26 @@
+# TOML B of the CP/M Plus core's app (the layout of cores/zxnext/app/sdk.toml, TRX64U-MultiCore v0.3.0-rc3): what its own app is linked from. The app is built from the SDK package alone (tools/sdk_core_app.sh,
+# ci/trxapps.sh); nothing else is in its link: the base's archives, the sources the base compiles for the core, the libraries named below and the blocks its TOML A names. The base's own tools read the same file:
+# tools/app_build.py (the link), tools/libtab.py (the library table), tools/cor_pack.py --sizes (the heap figures) and tools/core_toml.py (the switch desc_record).
+[app]
+name = "cpm"
+# the packers put desc.toml into the .cor as record 6 and the app takes the core's data from it (coreapp/src/bundle.cc)
+desc_record = true
+# the symbol of the core's descriptor (the library cpm below defines it); the core table of this app holds this core only
+desc = "cpm_desc"
+# TOML A: the core's own (gateware.toml, checked against the RTL by tools/rtl_check.py) and the blocks of the host's TOML A (gateware/host.toml: a large core on the host's pieces) that the shared drivers (hw.cc)
+# name: the host's mode register (cart_regs), the five ICAP blocks of the loader and audio_master (the host's master volume and tone). The core has no 1541 and no IEC bus yet, so no block of the drive window or
+# of iec_status is named, and none of the cartridge page, the ring, the DMA window or cmd_if.
+toml_a = "gateware.toml"
+base_toml_a = "host.toml"
+base_blocks = ["cart_regs", "icap_id", "icap_data", "icap_enable", "icap_count", "partition", "audio_master"]
+
+# The core's own code: its descriptor and hooks (init, release, the operations of register_ops, the disks served through the sector mailbox, the SwiftLink setting). Its files are in cores/cpm/app/lib;
+# hk_defaults.h is a copy of the shared app's (every core holds its own copy).
+[[library]]
+name = "cpm"
+sources = ["cpm.cc"]
+headers = ["cpm_regs.h", "hk_defaults.h"]
+# the tests of the library, by the step of the matrix (units of tests/coreapp/run.sh, built as this app: cpmapp, the group cpm): unit = the descriptor against a model of the register block (cpm),
+# service = the record compiled from desc.toml against the descriptor (cpm_descgen), ui = the descriptor checks with the golden menu and the places of its tasks, the default hotkey map, every key of the menu
+# and its declaration over the API (cpm_desc, cpm_hotkeys, cpm_keywalk, cpm_uicover). The core has no ROM: no row of the host's ROM table and no romreq unit.
+tests = { unit = ["cpm"], service = ["cpm_descgen"], ui = ["cpm_desc", "cpm_hotkeys", "cpm_keywalk", "cpm_uicover"] }

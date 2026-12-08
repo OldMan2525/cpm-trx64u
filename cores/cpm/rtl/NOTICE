@@ -1,0 +1,8 @@
+CP/M Plus core for TRX64U-MultiCore - third-party sources in rtl/src (pristine copies; sha256 in rtl/SHA256SUMS.pristine, check with: cd rtl/src && sha256sum -c ../SHA256SUMS.pristine).
+
+Upstream: https://github.com/omnicron-c64/cpm-chameleon64 @ 838e22684ca14ce202a2a16c76473a80378c41b9 (CP/M Plus for the Chameleon 64), licence GPL-3.0 (rtl/COPYING = upstream LICENSE).
+rtl/src/T80       Z80 core (T80 by Daniel Wallner and contributors), keeps its own licence headers (rtl/src/T80/README).
+rtl/src/font8x16.hex  font data: rtl/src/FONT_LICENSE.txt.
+rtl/src/cpm_mist_top.sv  the upstream top, REFERENCE ONLY, not built.
+The files in rtl/src are pristine; our glue is rtl/trx. The combined core is distributed under GPL-3.0.
+Not copied from upstream: DeMiSTify glue, user_io, osd, sdram_ctl, pll_cpm, the 832 firmware, chameleon_usb (replaced by the TRX host and app).

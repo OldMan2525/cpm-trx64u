@@ -1,0 +1,26 @@
+CP/M Plus F1/home 0 task:Reset
+CP/M Plus F1/home 1 media:cpm.a.image
+CP/M Plus F1/home 2 media:cpm.b.image
+CP/M Plus F1/home 3 fixed:10:Save as config...
+CP/M Plus F1/home 4 fixed:11:Load config...
+CP/M Plus F5/settings 0 set:Screen colour
+CP/M Plus F5/settings 1 set:Chars 80-FF
+CP/M Plus F5/settings 2 set:Terminal
+CP/M Plus F5/settings 3 set:CPU speed
+CP/M Plus F5/settings 4 set:SwiftLink
+CP/M Plus F5/input 0 set:Joystick keys
+CP/M Plus F5/input 1 set:Joystick fire
+CP/M Plus F8/expert 0 fixed:13:Actions
+CP/M Plus F8/expert 1 fixed:6:Restart core
+CP/M Plus F8/expert 2 fixed:7:Return to host menu
+CP/M Plus F8/expert 3 fixed:13:Network
+CP/M Plus F8/expert 4 fixed:9:WiFi
+CP/M Plus F8/expert 5 fixed:13:Support
+CP/M Plus F8/expert 6 fixed:8:Bug report
+CP/M Plus F8/expert 7 fixed:17:Keys and help
+CP/M Plus F8/expert 8 fixed:13:Reset
+CP/M Plus F8/expert 9 fixed:5:Reset to host defaults
+CP/M Plus F8/expert 10 fixed:13:Status
+CP/M Plus F8/expert 11 info:Build
+CP/M Plus F8/expert 12 info:ROMs
+CP/M Plus F8/expert 13 info:Libraries

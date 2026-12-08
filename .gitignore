@@ -1,0 +1,23 @@
+# ROMs / disk images (user supplied)
+*.rom
+*.ROM
+*.img
+*.IMG
+*.d64
+*.d71
+*.d81
+# build outputs
+*.bit
+*.dcp
+*.cor
+*.cfw
+.Xil/
+*.jou
+*.log
+*.vcd
+*.fst
+*.vvp
+cores/cpm/sim/build/
+*-synth-out/
+build_mono_*/
+__pycache__/

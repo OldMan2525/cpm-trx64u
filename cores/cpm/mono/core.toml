@@ -1,0 +1,15 @@
+# CP/M Plus (CP/M 3 on a Z80 with a text/graphics display, omnicron-c64/cpm-chameleon64 @ 838e22684ca14ce202a2a16c76473a80378c41b9, GPL-3.0) in cores/cpm/rtl/src, our glue in rtl/trx
+# (cores/cpm/PLAN.md, NOTICE in rtl/NOTICE). A LARGE core (one flat bitstream, host and core together; ADR-0065: from 0.4.x every core is large): this file is the only descriptor,
+# no DFX lane; cores/cpm/mono/build_mono.tcl. The console can go to a physical SwiftLink on the expansion port (SLOT_* contract ports).
+id           = "cpm"
+name         = "CP/M Plus"
+version = "0.0.4"
+contract     = 2
+app          = "blueprint"     # the core's own app is linked from cores/cpm/app/sdk.toml (step 6 of PLAN.md), not Gideon's base
+order        = 25              # provisional, after Defender (24)
+delivery     = "cfw"           # a LARGE core
+experimental = true            # scaffold; built and benched step by step, no board test yet
+mono_env     = ["TRX_FEATURES=jtag"]   # the host features are the DFX build's (jtag on, UCI and UDP streams off), as the ZX and ZX Next cores
+sources      = ["cores/cpm", ":(exclude)cores/cpm/sim", ":(exclude)cores/cpm/tools", ":(exclude)cores/cpm/PLAN.md", ":(exclude)cores/cpm/VM_STEPS.md"]
+                               # rtl/src is the pristine upstream (sha256 in rtl/SHA256SUMS.pristine) but it IS read by the build (core_sources.tcl): it stays a source
+roms         = []              # the disk images come from the user through the app's [[media]] (A: to D:), the boot ROM is rtl/src/bootrom.hex

@@ -1,0 +1,196 @@
+# CP/M Plus' data description (the layout of cores/zxnext/app/desc.toml): what cores/cpm/app/lib/cpm.cc holds as tables and strings, as TOML. tools/descrec.py compiles it into the description record of the .cor;
+# the generic application builds the descriptor from it. What stays in the core's C++ is code: init, release, the operations of register_ops (the service: the disk mailbox, the SwiftLink setting). The core
+# has no ROM: the boot monitor is in its source (rtl/src/bootrom.hex) and CP/M Plus is on the disk image the user mounts (the upstream release CPM3A.IMG boots unchanged).
+# The gateware's facts are in gateware.toml (TOML A, written from rtl/trx/cpm_regs.v and REGS.md, checked by tools/rtl_check.py); a register is written as "block.property", a reset value as "block.property.state".
+# The sector media's registers (mount_reg, feat_reg, mbox_*) are numbers: descrec resolves names in reg, reg_* and fb_* keys only.
+# v1 serves two disks, A: and B: (the rc3 SDK's sector service takes at most two units); C: and D: (units 2 and 3 of the register block) come with a base that serves four.
+toml_a = "gateware.toml"
+
+[core]
+id = "CPM_"
+name = "CP/M Plus"
+title = "CP/M Plus"
+short_title = "CPM"
+folder = "cpm"
+store = "CP/M Plus Settings"
+min_contract = 1
+reset_ms = 20
+service_op = "cpm.service"      # also hands the board's clock to the Z80 (op cpm.rtc, at most every 3 s from inside the service; once more at release)
+service_period_ms = 2
+caps = ["sdcard"]
+
+# 640 x 400 at scale 2 is 1280 x 800, centred on 1920 x 1080 (x0 320, y0 140). fb_base is the DDR2 window (0x01000000): four buffers 1 MiB apart, RGB565, 1280 bytes a row
+[video]
+w = 640
+h = 400
+scale = 2
+x0 = 320
+y0 = 140
+fb_base = "cpm_video.fb_base.reset"
+fb_stride = "cpm_video.fb_stride.reset"
+nbuf = 4
+reg_latest = "cpm_video.fb_latest"
+reg_seq = "cpm_video.frame_seq"
+reg_fb_base = "cpm_video.fb_base"
+reg_fb_stride = "cpm_video.fb_stride"
+
+[freeze]
+reg_status = "cpm_machine.status"
+mask = 0x02
+timeout_ms = 200
+
+# The screen and keyboard options of the Z80's port $94 (the OSD of the upstream core): the register is the port, so every one takes effect at once. The defaults are the register's reset value 0 (upstream's OSD defaults)
+[[core_setting]]
+key = "Screen colour"
+label = "Colour"
+values = ["White", "Green", "Amber"]
+reg_bind = { reg = "cpm_machine.opts", shift = 1, mask = 3 }
+
+[[core_setting]]
+key = "Chars 80-FF"
+values = ["Kaypro graphics", "Latin-1"]
+reg_bind = { reg = "cpm_machine.opts", shift = 6, mask = 1 }
+
+[[core_setting]]
+key = "Terminal"
+values = ["ADM-31 (C128)", "Kaypro"]
+reg_bind = { reg = "cpm_machine.opts", shift = 7, mask = 1 }
+
+[[core_setting]]
+key = "Joystick keys"
+group = "input"
+values = ["Cursor ^E^X^S^D", "Numbers 8 2 4 6", "I J K L", "Off"]
+reg_bind = { reg = "cpm_machine.opts", shift = 3, mask = 3 }
+
+[[core_setting]]
+key = "Joystick fire"
+group = "input"
+values = ["Space", "Return"]
+reg_bind = { reg = "cpm_machine.opts", shift = 5, mask = 1 }
+
+# the Z80's clock: 4.2 MHz (the Kaypro's, upstream's), 8.4 and 16.8 MHz (the register's value 3 is 16.8 MHz as well and is not offered)
+[[core_setting]]
+key = "CPU speed"
+values = ["4.2 MHz", "8.4 MHz", "16.8 MHz"]
+reg_bind = { reg = "cpm_machine.speed", shift = 0, mask = 3 }
+
+# the physical SwiftLink cartridge on the expansion port (the console of the BIOS device SIO): off, or at $DE00 (IO1), $DF00 (IO2) or $D700. Two registers (SWIFT_EN, SWIFT_BASE): an operation of the core's library.
+# The register's reset value is "on at $DE00", the second value
+[[core_setting]]
+key = "SwiftLink"
+values = ["Off", "$DE00", "$DF00", "$D700"]
+default = 1
+apply = "cpm.set_swift"
+
+[[task]]
+label = "Reset"
+op = "machine.cold_reset"
+closes_menu = true
+
+[[task]]
+label = "Eject Disk A:"
+op = "sectors.eject"
+bind = [ { arg = "unit", int = 0 } ]
+
+[[task]]
+label = "Eject Disk B:"
+op = "sectors.eject"
+bind = [ { arg = "unit", int = 1 } ]
+
+[[media]]
+name = "Disk A:"
+state = "cpm.a.image"
+eject_op = "sectors.eject"
+eject_bind = [ { arg = "unit", int = 0 } ]
+exts = ".img"
+mount = "Mount in Disk A:"
+
+[[media]]
+name = "Disk B:"
+state = "cpm.b.image"
+eject_op = "sectors.eject"
+eject_bind = [ { arg = "unit", int = 1 } ]
+# B: also mounts the foreign formats (BIOS: format by size, SETFMT); the slot's Mount browser needs a file action per type
+exts = ".img,.dsk,.cpm,.d64,.d71,.d81,.po"
+mount = "Mount in Disk B:"
+
+# an image goes into A: or B:; A: with a reset is the usual first mount (the BIOS reads its system tracks at the boot)
+[[filetype]]
+ext = ".img"
+  [[filetype.action]]
+  label = "Mount in Disk A: and reset"
+  op = "cpm.mount_reset"
+  bind = [ { arg = "path", file = true } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount in Disk A:"
+  op = "sectors.mount"
+  bind = [ { arg = "path", file = true }, { arg = "unit", int = 0 } ]
+  [[filetype.action]]
+  label = "Mount in Disk B:"
+  op = "sectors.mount"
+  bind = [ { arg = "path", file = true }, { arg = "unit", int = 1 } ]
+
+# CP/M data disks in foreign formats: Mount in Disk B: only (nothing to run; T206 waived in tests/test_desc.cc)
+[[filetype]]
+ext = ".dsk"
+  [[filetype.action]]
+  label = "Mount in Disk B:"
+  op = "sectors.mount"
+  bind = [ { arg = "path", file = true }, { arg = "unit", int = 1 } ]
+
+[[filetype]]
+ext = ".cpm"
+  [[filetype.action]]
+  label = "Mount in Disk B:"
+  op = "sectors.mount"
+  bind = [ { arg = "path", file = true }, { arg = "unit", int = 1 } ]
+
+[[filetype]]
+ext = ".d64"
+  [[filetype.action]]
+  label = "Mount in Disk B:"
+  op = "sectors.mount"
+  bind = [ { arg = "path", file = true }, { arg = "unit", int = 1 } ]
+
+[[filetype]]
+ext = ".d71"
+  [[filetype.action]]
+  label = "Mount in Disk B:"
+  op = "sectors.mount"
+  bind = [ { arg = "path", file = true }, { arg = "unit", int = 1 } ]
+
+[[filetype]]
+ext = ".d81"
+  [[filetype.action]]
+  label = "Mount in Disk B:"
+  op = "sectors.mount"
+  bind = [ { arg = "path", file = true }, { arg = "unit", int = 1 } ]
+
+[[filetype]]
+ext = ".po"
+  [[filetype.action]]
+  label = "Mount in Disk B:"
+  op = "sectors.mount"
+  bind = [ { arg = "path", file = true }, { arg = "unit", int = 1 } ]
+
+# hotkeys: C= + CTRL as the modifier (the keyboard computers where CTRL is a typing key); keys as hotkeys.h
+[hotkeys]
+mod = [61, 58]
+actions = [64, 40, 43, 17, 34, 41, 255]
+pc_keys = true
+
+# the disks, served block by block through the sector mailbox; stage_off is the staging sector in the DDR2 window (0x01000000 + 0xF00000 = MEM.STAGE_BASE 0x01F00000)
+[sector_media]
+prefix = "DSK"
+nunits = 2
+mount_reg = 0x180
+mount_step = 8
+feat_reg = 0x00C
+feat_sectors = 0x01
+mbox_status = 0x1A0
+mbox_lba = 0x1A4
+mbox_done = 0x1A8
+stage_off = 0xF00000
+idle_sync_ms = 1000
+done_tag_mask = 0xF0

@@ -1,0 +1,388 @@
+# TOML A of the CP/M Plus core (the layout of cores/zxnext/app/gateware.toml): the gateware's registers as capabilities, written from what cores/cpm/rtl/trx/cpm_regs.v decodes
+# (cores/cpm/REGS.md is the prose of it; tools/rtl_check.py proves this file against the RTL, command in cores/cpm/app/REGISTRATION.md and api.md 6.14.19). The addresses are the host's: its decode hands
+# 0x101A0000-0x101AFFFF to the core's cw_* ports, the register offset of the core's own app is the address minus 0x101A0000. Page 6 (0x101A6000-0x101A6FFF) is forwarded to the host's pixel layer
+# and stays outside this file. The core has no drive of the C64 and no IEC bus yet. desc.toml names a register of this file as "block.property" (tools/descrec.py, api.md 6.14.20).
+[io]
+iobase = 0x10000000
+u2p_io_base = 0x10100000
+
+[identity]
+id = "CPM_"
+block = "ident"
+
+# 000-00B: the ID "CPM_" (byte 0 first), caps 0xC0 (page 6, RGB565 pixel layer), caps2 0x02 (BUILD is there), the layer-2 contract (2), the build word
+[[block]]
+name = "ident"
+module = "cpm_regs"
+owner = "base"
+address = 0x101A0000
+size = 0xC
+  [[block.property]]
+  name = "id"
+  offset = 0x0
+  width = 32
+  dir = "r"
+  [[block.property]]
+  name = "caps"
+  offset = 0x4
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "caps2"
+  offset = 0x5
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "contract"
+  offset = 0x6
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "build"
+  offset = 0x8
+  width = 32
+  dir = "r"
+
+# 00C: b0 the size registers (cpm_sd.sd_size) are in 512 byte sectors
+[[block]]
+name = "cpm_features"
+module = "cpm_regs"
+owner = "core"
+address = 0x101A000C
+size = 0x1
+  [[block.property]]
+  name = "feat"
+  offset = 0x0
+  width = 8
+  dir = "r"
+
+# 010 IRQ_EN, 014 IRQ_CAUSE (write 1 clears): b4 a block request, b5 a frame is complete, b6 the host's video frame start, b7 page flip done
+[[block]]
+name = "cpm_irq"
+module = "cpm_regs"
+owner = "base"
+address = 0x101A0010
+size = 0x8
+  [[block.property]]
+  name = "irq_en"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "irq_cause"
+  offset = 0x4
+  width = 8
+  dir = "rw"
+    [[block.property.field]]
+    name = "block"
+    shift = 4
+    bits = 1
+    [[block.property.field]]
+    name = "frame_done"
+    shift = 5
+    bits = 1
+    [[block.property.field]]
+    name = "vsync"
+    shift = 6
+    bits = 1
+    [[block.property.field]]
+    name = "flip"
+    shift = 7
+    bits = 1
+
+# 020-027: the host's DDR2 calibration
+[[block]]
+name = "cpm_ddr_cal"
+module = "cpm_regs"
+owner = "base"
+address = 0x101A0020
+size = 0x8
+  [[block.property]]
+  name = "ddr_cal0"
+  offset = 0x0
+  width = 32
+  dir = "r"
+  [[block.property]]
+  name = "ddr_cal1"
+  offset = 0x4
+  width = 32
+  dir = "r"
+
+# 0A0 CTRL b0 machine reset hold (reset 1), b1 halt (Freeze); 0A4 STATUS b0 in reset, b1 held, b2 a unit is mounted, b3 a disk transfer is busy; 0A8-0AB the settings (OPTS = the Z80's port $94:
+# b2:1 colour, b4:3 joystick keys, b5 fire, b6 chars 80-FF, b7 terminal; SPEED b1:0; SWIFT_EN b0; SWIFT_BASE b1:0); 0AC FRAMES the machine's 70 Hz counter (low 16 bits)
+[[block]]
+name = "cpm_machine"
+module = "cpm_regs"
+owner = "core"
+address = 0x101A00A0
+size = 0xE
+  [[block.property]]
+  name = "ctrl"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+    [[block.property.field]]
+    name = "reset_hold"
+    shift = 0
+    bits = 1
+    [[block.property.field]]
+    name = "halt"
+    shift = 1
+    bits = 1
+    [[block.property.state]]
+    name = "reset"
+    value = 0x00000001
+  [[block.property]]
+  name = "status"
+  offset = 0x4
+  width = 8
+  dir = "r"
+    [[block.property.field]]
+    name = "in_reset"
+    shift = 0
+    bits = 1
+    [[block.property.field]]
+    name = "held"
+    shift = 1
+    bits = 1
+    [[block.property.field]]
+    name = "mounted"
+    shift = 2
+    bits = 1
+    [[block.property.field]]
+    name = "busy"
+    shift = 3
+    bits = 1
+  [[block.property]]
+  name = "opts"
+  offset = 0x8
+  width = 8
+  dir = "rw"
+    [[block.property.field]]
+    name = "colour"
+    shift = 1
+    bits = 2
+    [[block.property.field]]
+    name = "joy_keys"
+    shift = 3
+    bits = 2
+    [[block.property.field]]
+    name = "fire"
+    shift = 5
+    bits = 1
+    [[block.property.field]]
+    name = "chars"
+    shift = 6
+    bits = 1
+    [[block.property.field]]
+    name = "terminal"
+    shift = 7
+    bits = 1
+  [[block.property]]
+  name = "speed"
+  offset = 0x9
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "swift_en"
+  offset = 0xA
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "swift_base"
+  offset = 0xB
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "frames"
+  offset = 0xC
+  width = 16
+  dir = "r"
+
+# 0C0-0CB: the picture's frame buffers (640 x 400 RGB565, 1280 bytes a row, four buffers 1 MiB apart from 0x01000000). fb_latest b7 valid, b1:0 the newest complete frame's buffer; fb_overruns lines handed over too late
+[[block]]
+name = "cpm_video"
+module = "cpm_regs"
+owner = "core"
+address = 0x101A00C0
+size = 0xC
+  [[block.property]]
+  name = "fb_latest"
+  offset = 0x0
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "frame_seq"
+  offset = 0x1
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "fb_overruns"
+  offset = 0x2
+  width = 16
+  dir = "r"
+  [[block.property]]
+  name = "fb_base"
+  offset = 0x4
+  width = 32
+  dir = "rw"
+    [[block.property.state]]
+    name = "reset"
+    value = 0x01000000
+  [[block.property]]
+  name = "fb_stride"
+  offset = 0x8
+  width = 32
+  dir = "rw"
+    [[block.property.state]]
+    name = "reset"
+    value = 0x00100000
+
+# 0D4-0D7: the DDR2 byte address of the SD staging sector (16 byte aligned); equals 0x01000000 + stage_off of desc.toml's [sector_media]
+[[block]]
+name = "cpm_mem"
+module = "cpm_regs"
+owner = "core"
+address = 0x101A00D4
+size = 0x4
+  [[block.property]]
+  name = "stage_base"
+  offset = 0x0
+  width = 32
+  dir = "rw"
+    [[block.property.state]]
+    name = "reset"
+    value = 0x01F00000
+
+# 0E0-0E7: the real-time clock the Z80 reads at ports $F0-$F8 (upstream's semantics). 0E0-0E6 the time in BCD (seconds, minutes, hours, day, month, year, weekday 0 = Sunday), rw shadow;
+# a write to rtc_commit (any value) hands the shadow to the clock at once: the Z80 then sees $F7 b7 = 1 and $F8 counts the seconds since that write (stops at 255)
+[[block]]
+name = "cpm_rtc"
+module = "cpm_regs"
+owner = "core"
+address = 0x101A00E0
+size = 0x8
+  [[block.property]]
+  name = "rtc_sec"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "rtc_min"
+  offset = 0x1
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "rtc_hour"
+  offset = 0x2
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "rtc_day"
+  offset = 0x3
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "rtc_month"
+  offset = 0x4
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "rtc_year"
+  offset = 0x5
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "rtc_wday"
+  offset = 0x6
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "rtc_commit"
+  offset = 0x7
+  width = 8
+  dir = "w"
+
+# 180 + 8u: the disk images, units u = 0..3 (the app serves 0 and 1). sd_mount b0 an image is present; sd_size (at 184 + 8u) its size in 512 byte sectors; write the size first, then the mount bit
+[[block]]
+name = "cpm_sd"
+module = "cpm_regs"
+owner = "core"
+address = 0x101A0180
+size = 0x20
+  [[block.property]]
+  name = "sd_mount"
+  offset = 0x0
+  width = 8
+  count = 4
+  stride = 0x8
+  dir = "rw"
+  [[block.property]]
+  name = "sd_size"
+  offset = 0x4
+  width = 32
+  count = 4
+  stride = 0x8
+  dir = "rw"
+
+# 1A0-1A8: the sector mailbox. mbox_status b0 pending, b1 write, b3:2 unit, b7:4 the request tag; mbox_lba the block; mbox_done answers the request whose tag the write carries in b7:4
+[[block]]
+name = "cpm_mbox"
+module = "cpm_regs"
+owner = "core"
+address = 0x101A01A0
+size = 0x9
+  [[block.property]]
+  name = "mbox_status"
+  offset = 0x0
+  width = 8
+  dir = "r"
+    [[block.property.field]]
+    name = "pending"
+    shift = 0
+    bits = 1
+    [[block.property.field]]
+    name = "write"
+    shift = 1
+    bits = 1
+    [[block.property.field]]
+    name = "unit"
+    shift = 2
+    bits = 2
+    [[block.property.field]]
+    name = "tag"
+    shift = 4
+    bits = 4
+  [[block.property]]
+  name = "mbox_lba"
+  offset = 0x4
+  width = 32
+  dir = "r"
+  [[block.property]]
+  name = "mbox_done"
+  offset = 0x8
+  width = 8
+  dir = "w"
+
+# 1B0-1B8: the disk model's counters. sd_reads, sd_writes the block transfers the Z80 started; sd_lastcmd the last accepted command (1 read, 2 write)
+[[block]]
+name = "cpm_sd_stats"
+module = "cpm_regs"
+owner = "core"
+address = 0x101A01B0
+size = 0x9
+  [[block.property]]
+  name = "sd_reads"
+  offset = 0x0
+  width = 32
+  dir = "r"
+  [[block.property]]
+  name = "sd_writes"
+  offset = 0x4
+  width = 32
+  dir = "r"
+  [[block.property]]
+  name = "sd_lastcmd"
+  offset = 0x8
+  width = 8
+  dir = "r"

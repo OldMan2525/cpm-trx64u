@@ -1,0 +1,45 @@
+core CPM_ CP/M Plus
+area F1 Home
+  tab 1 Home
+    task Reset (closes the menu)
+    media Disk A:
+    media Disk B:
+    fixed Save as config...
+    fixed Load config...
+  tab 0 Drive (a page)
+area F3 Library
+  tab 1 Browse
+    browser Browse
+      filetype .img: Mount in Disk A: and reset | Mount in Disk A: | Mount in Disk B:
+      filetype .dsk: Mount in Disk B:
+      filetype .cpm: Mount in Disk B:
+      filetype .d64: Mount in Disk B:
+      filetype .d71: Mount in Disk B:
+      filetype .d81: Mount in Disk B:
+      filetype .po: Mount in Disk B:
+area F5 CPM
+  tab 1 CPM
+    setting Colour = White | Green | Amber (default White, live)
+    setting Chars 80-FF = Kaypro graphics | Latin-1 (default Kaypro graphics, live)
+    setting Terminal = ADM-31 (C128) | Kaypro (default ADM-31 (C128), live)
+    setting CPU speed = 4.2 MHz | 8.4 MHz | 16.8 MHz (default 4.2 MHz, live)
+    setting SwiftLink = Off | $DE00 | $DF00 | $D700 (default $DE00, live)
+  tab 2 Input
+    setting Joystick keys = Cursor ^E^X^S^D | Numbers 8 2 4 6 | I J K L | Off (default Cursor ^E^X^S^D, live)
+    setting Joystick fire = Space | Return (default Space, live)
+area F8 System (shifted)
+  tab 1 System
+    heading Actions
+    fixed Restart core
+    fixed Return to host menu
+    heading Network
+    fixed WiFi
+    heading Support
+    fixed Bug report
+    fixed Keys and help
+    heading Reset
+    fixed Reset to host defaults
+    heading Status
+    info Build
+    info ROMs
+    info Libraries
