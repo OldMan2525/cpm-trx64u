@@ -42,7 +42,7 @@ module tb_cpm_rtc;
     wire pix_ce, audio_smp, led; wire signed [23:0] audio_l, audio_r;
     wire [5:0] vr, vg, vb; wire vhs, vvs, vhb, vvb, vvp, vfg; wire [9:0] vx; wire [8:0] vy;
     localparam US = 20;                                       // 20 us a "second"
-    cpm_machine #(.US_PER_S(US)) dut (.clk(clk), .rst(rst), .speed(2'd2), .hold(1'b0), .opts(8'h82), .rtc_in(rtc), .rtc_set(rtc_set),
+    cpm_machine #(.US_PER_S(US)) dut (.font_sel(1'b0), .font_we(1'b0), .font_addr(12'd0), .font_din(8'd0), .font_q(), .clk(clk), .rst(rst), .speed(2'd2), .hold(1'b0), .opts(8'h82), .rtc_in(rtc), .rtc_set(rtc_set), .ms_strobe(1'b0), .ms_dx(9'd0), .ms_dy(9'd0), .ms_btn(3'd0),
         .c64_keys(64'd0), .c64_joy1(5'd0), .c64_joy2(5'd0),
         .ui_clk(ui_clk), .ui_rst(ui_rst), .c_addr(c_addr), .c_cmd(c_cmd), .c_en(c_en), .c_rdy(c_rdy), .c_wdf_data(c_wdf_data), .c_wdf_mask(c_wdf_mask),
         .c_wdf_wren(c_wdf_wren), .c_rd_data(c_rd_data), .c_rd_valid(c_rd_valid),

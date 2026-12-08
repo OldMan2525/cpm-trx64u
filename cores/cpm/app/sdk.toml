@@ -20,7 +20,17 @@ base_blocks = ["cart_regs", "icap_id", "icap_data", "icap_enable", "icap_count",
 name = "cpm"
 sources = ["cpm.cc"]
 headers = ["cpm_regs.h", "hk_defaults.h"]
+# mouse: cpm.cc declares the mouse sink (the MouseSinkSpec of the descriptor, caps "mouse")
+needs = ["mouse"]
 # the tests of the library, by the step of the matrix (units of tests/coreapp/run.sh, built as this app: cpmapp, the group cpm): unit = the descriptor against a model of the register block (cpm),
 # service = the record compiled from desc.toml against the descriptor (cpm_descgen), ui = the descriptor checks with the golden menu and the places of its tasks, the default hotkey map, every key of the menu
 # and its declaration over the API (cpm_desc, cpm_hotkeys, cpm_keywalk, cpm_uicover). The core has no ROM: no row of the host's ROM table and no romreq unit.
 tests = { unit = ["cpm"], service = ["cpm_descgen"], ui = ["cpm_desc", "cpm_hotkeys", "cpm_keywalk", "cpm_uicover"] }
+
+# The USB mouse (the descriptor's mouse spec, caps "mouse"): the same sources as the shared app's library (as cores/zxnext/app/sdk.toml)
+[[library]]
+name = "mouse"
+sources = ["mousesink.cc", "mouse_exports.cc", "mouse_board.cc"]
+headers = ["mousesink.h", "mouse_api.h"]
+exports = [{ name = "mouse", major = 1, table = "mouse_table" }]
+init = "mouse_lib_init"

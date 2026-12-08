@@ -12,7 +12,7 @@ module tb_cpm_pixw;
 
     reg [11:0] a_addr = 0; reg [7:0] a_din = 0; reg a_we = 0;
     wire [5:0] r, g, b; wire hblank, vblank;
-    text80 video (.clk(clk), .pix_ce(pix_ce), .a_addr(a_addr), .a_din(a_din), .a_we(a_we), .a_dout(),
+    text80 video (.uf_sel(1'b0), .uf_we(1'b0), .uf_addr(12'd0), .uf_din(8'd0), .uf_q(), .clk(clk), .pix_ce(pix_ce), .a_addr(a_addr), .a_din(a_din), .a_we(a_we), .a_dout(),
         .cursor_pos(11'd2000), .vctrl(4'b0000), .color(2'd1), .kgfx(1'b1),
         .r(r), .g(g), .b(b), .hs(), .vs(), .hblank(hblank), .vblank(vblank), .vblank_pulse(), .fg(), .hcount(), .vcount());
 

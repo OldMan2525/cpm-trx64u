@@ -5,8 +5,11 @@
 // $A1 bank, $A2 70 Hz counter, $C2/$C3 microsecond timer, $E0/$E1 sound, $F0 LED, $F0-$F8 RTC (below), SIO channel A $00/$04/$06/$E8 (docs/SERIAL.md) over the sio_* FIFO interface.
 // Brought out to a sub-module: $B0-$BA disk (sd_*; cpm_sd.v, with the app's sector mailbox behind it).
 // RTC: $F0-$F6 BCD time, $F7 b7 arrived, $F8 age in seconds (saturating), latched by a read of $F0; the time comes from cpm_regs (rtc_in / rtc_set).
-// Idle values an absent device gives upstream: $C0 $C1 $C4 $C5 = 0, $D0 = 04h (GDC command FIFO empty), $D1 = 0, $D2/$D3 = 0Fh, $D4/$D5/$D7/$D8 = 0, $D6 = 06h, $DC-$DF = 0 (no mouse),
-// other unused ports read FFh. Writes to those ports are ignored.
+// Graphics $D0-$DB (upstream's cpm_mist_top.sv, docs/GDC7220.md): gdc7220 ($D0/$D1, colour $D2, plane enable $D3, read plane $D7 through its FIFO), the palette $D4/$D5, layer control $D6,
+// the word port $D8-$DB; gfx_video fetches the planes and mixes with text80 exactly as upstream (show_gfx / text_wins below). The planes are in the DDR2 behind cpm_gfx_mem (see there).
+// User font: font_* (cpm_regs 0B0-0B3) write and read back the second 4 KB font RAM inside text80 and select it; reset = the built-in font.
+// Mouse $DC-$DF: mouse_port.v fed by the host's counters through cpm_regs (ms_*).
+// Idle values an absent device gives upstream: $C0 $C1 $C4 $C5 = 0; other unused ports read FFh. Writes to those ports are ignored.
 //
 // Keyboard: c64_keys is the host's matrix, index = PA*8 + PB (PA = column strobe, PB = row read; keys[15] = LEFT SHIFT = PA1/PB7, keys[52] = RIGHT SHIFT), 1 = down
 // (cores/zx/trx/zx_keys.v, skill trx-core-glue-patterns). Upstream's ports $98+PB return the row PB with bit PA, 0 = pressed:  port($98+r)[c] = ~c64_keys[c*8 + r].
@@ -24,11 +27,21 @@ module cpm_machine #(
     input  wire [1:0]   speed,             // 0: 4.2 MHz, 1: 8.4 MHz, 2/3: 16.8 MHz
     input  wire         hold,              // stops the Z80 (freeze); the video and the sound keep running
     input  wire [7:0]   opts,              // port $94: b2:1 colour, b4:3 joystick keys, b5 fire key, b6 Latin-1, b7 Kaypro terminal
+    input  wire         font_sel,          // the user font RAM of text80 (rtl/text80-font.patch), from cpm_regs: shown instead of the built-in font while 1
+    input  wire         font_we,
+    input  wire [11:0]  font_addr,
+    input  wire [7:0]   font_din,
+    output wire [7:0]   font_q,
     input  wire [55:0]  rtc_in,            // BCD seconds, minutes, hours, day, month, year, weekday (cpm_regs)
     input  wire         rtc_set,           // pulse: take rtc_in, a time has arrived, restart the seconds counter
     input  wire [63:0]  c64_keys,
     input  wire [4:0]   c64_joy1,
     input  wire [4:0]   c64_joy2,
+    // the host's mouse (cpm_regs counters): one strobe per motion pair / button change; dx right positive, dy UP positive (9 bit signed), btn b0 left b1 right b2 middle
+    input  wire         ms_strobe,
+    input  wire [8:0]   ms_dx,
+    input  wire [8:0]   ms_dy,
+    input  wire [2:0]   ms_btn,
     // DDR2 real-time port (ui_clk)
     input  wire         ui_clk,
     input  wire         ui_rst,
@@ -41,7 +54,7 @@ module cpm_machine #(
     output wire         c_wdf_wren,
     input  wire [127:0] c_rd_data,
     input  wire         c_rd_valid,
-    // second DDR2 client (see cpm_mem.v)
+    // second DDR2 client (see cpm_mem.v): the disk's side; the graphics share the port inside (cpm_gfx_mem)
     input  wire         b_req,
     input  wire         b_we,
     input  wire [31:0]  b_addr,
@@ -115,11 +128,15 @@ module cpm_machine #(
     wire       mem_cyc = !mreq_n && rfsh_n && (!rd_n || !wr_n);
     wire [7:0] mem_q;
     wire       mem_rdy;
+    wire         m_req, m_we, m_ack;
+    wire [31:0]  m_addr;
+    wire [127:0] m_wdata, m_rdata;
+    wire [15:0]  m_wen;
     assign wait_n = !(mem_cyc && !mem_rdy);
     cpm_mem #(.RAM_BASE(RAM_BASE), .ROM_FILE(ROM_FILE)) mem (
         .clk(clk), .rst(rst), .rom_en(rom_en),
         .a_req(mem_cyc), .a_we(!wr_n), .a_addr({mbank, A}), .a_wdata(cpu_do), .a_rdata(mem_q), .a_ready(mem_rdy),
-        .b_req(b_req), .b_we(b_we), .b_addr(b_addr), .b_wdata(b_wdata), .b_wen(b_wen), .b_rdata(b_rdata), .b_ack(b_ack),
+        .b_req(m_req), .b_we(m_we), .b_addr(m_addr), .b_wdata(m_wdata), .b_wen(m_wen), .b_rdata(m_rdata), .b_ack(m_ack),
         .ui_clk(ui_clk), .ui_rst(ui_rst), .c_addr(c_addr), .c_cmd(c_cmd), .c_en(c_en), .c_rdy(c_rdy), .c_wdf_data(c_wdf_data),
         .c_wdf_mask(c_wdf_mask), .c_wdf_wren(c_wdf_wren), .c_rd_data(c_rd_data), .c_rd_valid(c_rd_valid),
         .st_miss(), .st_wr());
@@ -150,13 +167,91 @@ module cpm_machine #(
     reg   [7:0] t_din = 8'd0;
     reg         t_we = 1'b0;
     wire  [7:0] t_dout;
+    wire [5:0] txt_r, txt_g, txt_b;
     text80 video (
         .clk(clk), .pix_ce(pix_ce),
         .a_addr(t_addr), .a_din(t_din), .a_we(t_we), .a_dout(t_dout),
         .cursor_pos(cursor), .vctrl(vctrl), .color(opts[2:1]), .kgfx(!opts[6]),
-        .r(vid_r), .g(vid_g), .b(vid_b), .hs(vid_hs), .vs(vid_vs),
+        .uf_sel(font_sel), .uf_we(font_we), .uf_addr(font_addr), .uf_din(font_din), .uf_q(font_q),
+        .r(txt_r), .g(txt_g), .b(txt_b), .hs(vid_hs), .vs(vid_vs),
         .hblank(vid_hblank), .vblank(vid_vblank), .vblank_pulse(vid_vpulse),
         .fg(vid_fg), .hcount(vid_x), .vcount(vid_y));
+
+    // ------------------------------------------------------------------ graphics (µPD7220 GDC, 4 planes, palette), the circuit of upstream's cpm_mist_top.sv
+    reg   [3:0] g_color = 4'hF;        // $D2 drawing colour (read back; the GDC takes the write through its FIFO)
+    reg   [3:0] g_wen = 4'hF;          // $D3 plane write enable
+    reg   [3:0] g_pidx = 4'd0;         // $D4 palette index
+    reg         g_pphase = 1'b0;       //     palette byte phase
+    reg   [3:0] g_pr = 4'd0;           //     red nibble of the entry being written
+    reg   [3:0] g_lctl = 4'b0110;      // $D6 layer control: 0 gfx on, 1 text on, 2 text bg transparent, 3 gfx over text
+    reg   [1:0] g_rplane = 2'd0;       // $D7 read plane
+    reg         g_pal_we = 1'b0;
+    reg  [11:0] g_pal_rgb = 12'd0;
+    wire [11:0] g_pal_q;
+    reg         gw_req = 1'b0;         // word port ($D8-$DB): a word write is pending
+    reg  [15:0] gw_ptr = 16'd0, gw_data = 16'd0;
+    wire        gw_ack;
+    wire        g_act;
+    wire  [3:0] g_idx;
+    wire  [5:0] g_r, g_g, g_b;
+    wire  [7:0] gdc_status, gdc_rdata;
+    wire [13:0] gdc_sad;
+    wire        gdc_de, gdc_busy;
+    wire        e_req, e_we, e_ack;
+    wire [23:0] e_addr;
+    wire [127:0] e_din;
+    wire  [7:0] e_wen;
+    wire        gv_req, gv_ack, rd_valid;
+    wire [23:0] gv_addr;
+    wire  [1:0] rd_cli;
+    wire  [2:0] rd_idx;
+    wire [15:0] rd_data;
+
+    gdc7220 gdc (
+        .clk(clk), .reset(rst),
+        .wr_param(io_wr_start && P == 8'hD0),
+        .wr_cmd(io_wr_start && P == 8'hD1),
+        .wr_reg(io_wr_start && (P == 8'hD2 || P == 8'hD3 || P == 8'hD7)),
+        .reg_sel(P == 8'hD2 ? 2'd0 : P == 8'hD3 ? 2'd1 : 2'd2),
+        .din(cpu_do),
+        .rd_pop(io_rd_end && last_rd_port == 8'hD1),
+        .status(gdc_status), .rdata(gdc_rdata),
+        .vsync(vid_vblank), .hblank(vid_hblank),
+        .de(gdc_de), .sad(gdc_sad),
+        .mem_req(e_req), .mem_we(e_we), .mem_addr(e_addr), .mem_len(), .mem_din(e_din), .mem_wen(e_wen), .mem_ack(e_ack),
+        .rd_valid(rd_valid), .rd_cli(rd_cli), .rd_idx(rd_idx), .rd_data(rd_data),
+        .busy(gdc_busy));
+
+    gfx_video gfx (
+        .clk(clk), .reset(rst), .enable(!rst), .pix_ce(pix_ce),
+        .hc(vid_x), .vc(vid_y), .base({gdc_sad[13:1], 3'b000}),
+        .vid_req(gv_req), .vid_addr(gv_addr), .vid_len(), .vid_ack(gv_ack),
+        .rd_valid(rd_valid), .rd_cli(rd_cli), .rd_idx(rd_idx), .rd_data(rd_data),
+        .pal_we(g_pal_we), .pal_idx(g_pidx), .pal_rgb(g_pal_rgb), .pal_ridx(g_pidx), .pal_rq(g_pal_q),
+        .g_act(g_act), .g_idx(g_idx), .g_r(g_r), .g_g(g_g), .g_b(g_b),
+        .frame_sum(), .lines_done());
+
+    cpm_gfx_mem gmem (
+        .clk(clk), .rst(rst), .vid_on(g_lctl[0] && gdc_de),
+        .vid_req(gv_req), .vid_addr(gv_addr), .vid_ack(gv_ack),
+        .e_req(e_req), .e_we(e_we), .e_addr(e_addr), .e_din(e_din), .e_wen(e_wen), .e_ack(e_ack),
+        .gw_req(gw_req), .gw_ptr(gw_ptr), .gw_data(gw_data), .gw_ack(gw_ack),
+        .rd_valid(rd_valid), .rd_cli(rd_cli), .rd_idx(rd_idx), .rd_data(rd_data),
+        .s_req(b_req), .s_we(b_we), .s_addr(b_addr), .s_wdata(b_wdata), .s_wen(b_wen), .s_ack(b_ack),
+        .m_req(m_req), .m_we(m_we), .m_addr(m_addr), .m_wdata(m_wdata), .m_wen(m_wen), .m_rdata(m_rdata), .m_ack(m_ack));
+    assign b_rdata = m_rdata;
+
+    // layer mixing (upstream): text and graphics pixels are registered on the same pix_ce edge
+    wire show_gfx  = g_lctl[0] && gdc_de && g_act;
+    wire text_wins = g_lctl[1] && (vid_fg || (!g_lctl[2] && g_act)) && !(g_lctl[3] && show_gfx && g_idx != 4'd0);
+    assign vid_r = text_wins ? txt_r : show_gfx ? g_r : 6'd0;
+    assign vid_g = text_wins ? txt_g : show_gfx ? g_g : 6'd0;
+    assign vid_b = text_wins ? txt_b : show_gfx ? g_b : 6'd0;
+
+    // ------------------------------------------------------------------ mouse ($DC-$DF)
+    wire [7:0] mouse_q;
+    mouse_port mouse (.clk(clk), .strobe(ms_strobe), .dx(ms_dx), .dy(ms_dy), .btn(ms_btn),
+                      .rd_dc(io_rd_start && P == 8'hDC), .sel(P[1:0]), .q(mouse_q));
 
     // ------------------------------------------------------------------ keys, joystick
     wire [63:0] kbm;
@@ -215,11 +310,16 @@ module cpm_machine #(
             8'hC0, 8'hC1, 8'hC4, 8'hC5: io_q = 8'h00;           // IEC absent
             8'hC2: io_q = us_lat[7:0];
             8'hC3: io_q = us_lat[15:8];
-            8'hD0: io_q = 8'h04;                                // GDC absent: command FIFO empty
-            8'hD1, 8'hD4, 8'hD5, 8'hD7, 8'hD8: io_q = 8'h00;
-            8'hD2, 8'hD3: io_q = 8'h0F;
-            8'hD6: io_q = 8'h06;
-            8'hDC, 8'hDD, 8'hDE, 8'hDF: io_q = 8'h00;           // no mouse
+            8'hD0: io_q = gdc_status;
+            8'hD1: io_q = gdc_rdata;
+            8'hD2: io_q = {4'h0, g_color};
+            8'hD3: io_q = {4'h0, g_wen};
+            8'hD4: io_q = {4'h0, g_pidx};
+            8'hD5: io_q = g_pphase ? g_pal_q[7:0] : {4'h0, g_pal_q[11:8]};
+            8'hD6: io_q = {4'h0, g_lctl};
+            8'hD7: io_q = {6'd0, g_rplane};
+            8'hD8: io_q = {7'd0, gw_req};                       // word port: bit 0 busy
+            8'hDC, 8'hDD, 8'hDE, 8'hDF: io_q = mouse_q;
             8'hF0, 8'hF1, 8'hF2, 8'hF3, 8'hF4, 8'hF5, 8'hF6: io_q = rtc_l[P[2:0] * 8 +: 8];
             8'hF7: io_q = {rtc_ok, 7'd0};                       // not latched (upstream: the BIOS tests it before reading $F0)
             8'hF8: io_q = rtc_age_l;
@@ -233,6 +333,7 @@ module cpm_machine #(
         io_rd_d <= io_rd;
         io_wr_d <= io_wr;
         t_we <= 1'b0;
+        g_pal_we <= 1'b0;
         sio_tx_wr <= 1'b0;
         sio_rx_rd <= 1'b0;
         if (io_rd) last_rd_port <= P;
@@ -251,6 +352,7 @@ module cpm_machine #(
         if (rst) begin
             rom_en <= 1'b1; bank <= 8'd0; vctrl <= 4'b0101; blk_cmd <= 2'd0; ledr <= 1'b0;
             sio_ptr <= 3'd0; sio_dtr <= 1'b0; sio_rts <= 1'b0;
+            g_color <= 4'hF; g_wen <= 4'hF; g_pidx <= 4'd0; g_pphase <= 1'b0; g_lctl <= 4'b0110; g_rplane <= 2'd0; gw_req <= 1'b0;
         end else begin
             if (io_wr_start) begin
                 case (P)
@@ -279,10 +381,24 @@ module cpm_machine #(
                     8'h8B: blk_fill <= cpu_do;
                     8'hA0: rom_en <= !cpu_do[0];
                     8'hA1: bank <= cpu_do;
+                    8'hD2: g_color <= cpu_do[3:0];
+                    8'hD3: g_wen <= cpu_do[3:0];
+                    8'hD4: begin g_pidx <= cpu_do[3:0]; g_pphase <= 1'b0; end
+                    8'hD5: if (!g_pphase) begin g_pr <= cpu_do[3:0]; g_pphase <= 1'b1; end
+                           else begin g_pal_rgb <= {g_pr, cpu_do}; g_pal_we <= 1'b1; g_pphase <= 1'b0; end
+                    8'hD6: g_lctl <= cpu_do[3:0];
+                    8'hD7: g_rplane <= cpu_do[1:0];
+                    8'hD8: gw_ptr[7:0] <= cpu_do;
+                    8'hD9: gw_ptr[15:8] <= cpu_do;
+                    8'hDA: gw_data[7:0] <= cpu_do;
+                    8'hDB: begin gw_data[15:8] <= cpu_do; gw_req <= 1'b1; end
                     8'hF0: ledr <= cpu_do[0];
                     default: ;
                 endcase
             end
+
+            if (g_pal_we) g_pidx <= g_pidx + 4'd1;                              // the palette index advances after the second byte
+            if (gw_req && gw_ack) begin gw_req <= 1'b0; gw_ptr <= gw_ptr + 16'd1; end   // word port: the pointer advances after each stored word
 
             // read side effects, applied when the read cycle ends
             if (io_rd_end) begin

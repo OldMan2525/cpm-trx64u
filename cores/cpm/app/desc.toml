@@ -17,7 +17,14 @@ min_contract = 1
 reset_ms = 20
 service_op = "cpm.service"      # also hands the board's clock to the Z80 (op cpm.rtc, at most every 3 s from inside the service; once more at release)
 service_period_ms = 2
-caps = ["sdcard"]
+caps = ["sdcard", "mouse"]
+
+# WY60.FNT: 256 characters x 16 rows (bit 7 = leftmost pixel, row 0 on top), 4096 bytes, supplied by the user in the core's roms folder; optional (the built-in font stays the default)
+[[rom]]
+role = "Wyse-60 font (optional)"
+names = ["WY60.FNT"]
+sizes = [4096]
+put_op = "cpm.put_font"
 
 # 640 x 400 at scale 2 is 1280 x 800, centred on 1920 x 1080 (x0 320, y0 140). fb_base is the DDR2 window (0x01000000): four buffers 1 MiB apart, RGB565, 1280 bytes a row
 [video]
@@ -33,6 +40,16 @@ reg_latest = "cpm_video.fb_latest"
 reg_seq = "cpm_video.frame_seq"
 reg_fb_base = "cpm_video.fb_base"
 reg_fb_stride = "cpm_video.fb_stride"
+
+# the USB mouse as counters (the host sends dx, dy, buttons; registers 1C0-1C2 feed the Z80 ports $DC-$DF, upstream mouse_port.v): the sink of cores/zxnext
+[mouse]
+kind = "counters"
+reg_dx = "cpm_mouse.mouse_dx"
+reg_dy = "cpm_mouse.mouse_dy"
+reg_btn = "cpm_mouse.mouse_btn"
+clamp = 4000
+step = 127
+interval_ms = 2
 
 [freeze]
 reg_status = "cpm_machine.status"
@@ -81,6 +98,13 @@ key = "SwiftLink"
 values = ["Off", "$DE00", "$DF00", "$D700"]
 default = 1
 apply = "cpm.set_swift"
+
+# the user's own font, put in the font RAM (ROM-like: nothing of it is in the core). Optional: without the file the row shows "Standard" only; the setting Font = Wyse-60 reads it again and tells why a file is refused (cores/cpm/REGS.md, tools/mkfont.py makes it)
+[[core_setting]]
+key = "Font"
+values = ["Standard", "Wyse-60"]
+default = 0
+apply = "cpm.set_font"
 
 [[task]]
 label = "Reset"

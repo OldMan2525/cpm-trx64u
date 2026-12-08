@@ -13,3 +13,7 @@ if {[llength $t80_cells] == 0} {
   set_multicycle_path 4 -setup -from $t80_cells -to $t80_cells
   set_multicycle_path 3 -hold  -from $t80_cells -to $t80_cells
 }
+
+# Graphics (S9): the GDC (rtl/src/gdc7220.v, pristine) draws one dot per clock while its group cache hits, with a 32 bit accumulator add, an 18 bit EAD +- pitch +- 1 chain and a 16 bit mask rotate
+# in one cycle (written for 50.4 MHz upstream); on cpu_clk it has 10 ns. NO multicycle path is set for it: its registers change every clock while it draws, so no relaxed path can be proven. If the first build
+# misses timing there, the fix is a clock enable of 2 (a modified copy of gdc7220.v with every register on the enable, the host strobes stretched) and then a multicycle 2 over its cells, not a constraint on the pristine file.

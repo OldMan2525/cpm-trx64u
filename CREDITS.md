@@ -22,6 +22,8 @@ with headers unchanged.
 - TRX glue (`cores/cpm/rtl/trx`: machine, DDR2 line cache, SwiftLink engine on the cartridge port, disk mailbox,
   frame writer, register block, clock), the core app `cores/cpm/app`, tools and benches: OldMan2525, with Claude
   (Anthropic) as coding assistant.
+- The Wyse-60 font option uses fonts the user supplies (e.g. the WY-60 fonts by tumnus on SourceForge); no font data is
+  in this repository or the `.cor`. `cores/cpm/tools/mkfont.py` only converts them.
 - The SwiftLink initialisation and DSR flow control follow the author's tested Merlin 64 / Wyse-60 driver
   ([Merlin64-80column-serial](https://github.com/OldMan2525/Merlin64-80column-serial)).
 

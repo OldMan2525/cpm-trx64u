@@ -21,6 +21,22 @@ struct CpmIo : FakeIo {
         for (int i = 0; i < 4; i++) regs[CPM_MBOX_LBA + i] = (uint8_t)(lba >> (8 * i));
     }
     bool pending() const { return regs[CPM_MBOX_STATUS] & 1; }
+    // the user font registers (REGS.md 0B0-0B3): FONT_ADDR is the pointer, FONT_DATA stores / returns the byte at it and counts it up
+    uint8_t font[4096] = {};
+    uint32_t fptr = 0;
+    int corrupt_at = -1;                                   // a store at this pointer goes wrong (a read-back mismatch)
+    uint8_t rd(uint32_t reg)
+    {
+        if (reg == CPM_FONT_DATA) { uint8_t v = font[fptr]; fptr = (fptr + 1) & 0xFFF; return v; }
+        return FakeIo::rd(reg);
+    }
+    void wr(uint32_t reg, uint8_t v)
+    {
+        FakeIo::wr(reg, v);
+        if (reg == CPM_FONT_DATA) { font[fptr] = (corrupt_at == (int)fptr) ? (uint8_t)(v ^ 0x10) : v; fptr = (fptr + 1) & 0xFFF; }
+        if (reg == CPM_FONT_ADDR) fptr = (fptr & 0xF00) | v;
+        if (reg == CPM_FONT_ADDR + 1) fptr = (fptr & 0x0FF) | ((uint32_t)(v & 0xF) << 8);
+    }
 };
 
 struct CpmRig {
@@ -179,6 +195,82 @@ int main()
         }
         CHECK_STR(s[0].values[2], "Amber");
         CHECK_STR(s[5].values[2], "16.8 MHz");
+    }
+    // --- the user font (Wyse-60): Standard / Wyse-60 -> FONT_CTRL; the file WY60.FNT (4096 bytes) goes through FONT_ADDR / FONT_DATA, is read back and only then selected
+    {
+        const Setting &fs_ = cpm_desc.settings[7];
+        CHECK_STR(fs_.key, "Font");
+        CHECK_EQ(fs_.nvalues, 2);
+        CHECK_EQ(fs_.def, 0);                                      // the built-in font is the default
+        CHECK_STR(fs_.values[0], "Standard");
+        CHECK_STR(fs_.values[1], "Wyse-60");
+        CHECK_EQ(cpm_desc.nroms, 1);
+        CHECK(!cpm_desc.roms[0].required);                         // optional: the core starts without it
+        CHECK_STR(cpm_desc.roms[0].names[0], "WY60.FNT");
+        CHECK_EQ(cpm_desc.roms[0].sizes[0], 4096u);
+        std::vector<uint8_t> fnt(4096);
+        for (size_t i = 0; i < fnt.size(); i++) fnt[i] = (uint8_t)(i * 29 + (i >> 4) + 3);
+        auto setfont = [&](CpmRig &r, int v, OpResult &res) { OpIn in = in_int("value", v); return ops_call(&r.c, "cpm.set_font", &in, 1, &res); };
+        {   // no file: Standard stays, a clear message, the row goes back to Standard
+            FakeFs fs;
+            CpmRig r(&fs);
+            OpResult res;
+            r.st->set(7, 1);
+            CHECK(setfont(r, 1, res) != OPE_OK);
+            CHECK_EQ(r.io.regs[CPM_FONT_CTRL], 0);
+            CHECK(r.c.notice_pending);
+            CHECK(strstr(r.c.notice, "WY60.FNT") != 0);
+            CHECK_EQ(r.st->value(7), 0);
+        }
+        {   // a file of the wrong size
+            FakeFs fs;
+            fs.put("/usb0/roms/cpm/WY60.FNT", std::vector<uint8_t>(2048, 0x55));
+            CpmRig r(&fs);
+            OpResult res;
+            CHECK(setfont(r, 1, res) != OPE_OK);
+            CHECK_EQ(r.io.regs[CPM_FONT_CTRL], 0);
+            CHECK(r.c.notice_pending);
+            printf("wrong size: %s\n", r.c.notice);
+        }
+        {   // the file is there: loaded, read back, selected; then Standard again
+            FakeFs fs;
+            fs.put("/usb0/roms/cpm/WY60.FNT", fnt);
+            CpmRig r(&fs);
+            OpResult res;
+            CHECK_EQ(setfont(r, 1, res), OPE_OK);
+            CHECK(!r.c.notice_pending);
+            CHECK(memcmp(r.io.font, fnt.data(), 4096) == 0);
+            CHECK_EQ(r.io.regs[CPM_FONT_CTRL], 1);
+            // FONT_SEL is written last: after the last data write
+            int last_data = -1, sel = -1;
+            for (size_t i = 0; i < r.io.log.size(); i++) { if (r.io.log[i].reg == CPM_FONT_DATA) last_data = (int)i; if (r.io.log[i].reg == CPM_FONT_CTRL && r.io.log[i].v == 1) sel = (int)i; }
+            CHECK(sel > last_data && last_data >= 0);
+            CHECK_EQ(setfont(r, 0, res), OPE_OK);
+            CHECK_EQ(r.io.regs[CPM_FONT_CTRL], 0);
+        }
+        {   // the read-back differs: not selected, the message says where
+            FakeFs fs;
+            fs.put("/usb0/roms/cpm/WY60.FNT", fnt);
+            CpmRig r(&fs);
+            r.io.corrupt_at = 0x123;
+            OpResult res;
+            CHECK(setfont(r, 1, res) != OPE_OK);
+            CHECK_EQ(r.io.regs[CPM_FONT_CTRL], 0);
+            CHECK(strstr(r.c.notice, "read-back differs") != 0 && strstr(r.c.notice, "+123") != 0);
+        }
+        {   // the [[rom]] put at the start: a good file is loaded (not selected), a bad one is only told and never stops the start
+            FakeFs fs;
+            CpmRig r(&fs);
+            OpResult res;
+            OpIn in = in_blob("data", fnt.data(), 4096);
+            CHECK_EQ(ops_call(&r.c, "cpm.put_font", &in, 1, &res), OPE_OK);
+            CHECK(memcmp(r.io.font, fnt.data(), 4096) == 0);
+            CHECK_EQ(r.io.regs[CPM_FONT_CTRL], 0);
+            CHECK(!r.c.notice_pending);
+            OpIn bad = in_blob("data", fnt.data(), 100);
+            CHECK_EQ(ops_call(&r.c, "cpm.put_font", &bad, 1, &res), OPE_OK);
+            CHECK(r.c.notice_pending);
+        }
     }
     printf("test_cpm: ok\n");
     return 0;

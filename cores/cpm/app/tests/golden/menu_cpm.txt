@@ -24,6 +24,7 @@ area F5 CPM
     setting Terminal = ADM-31 (C128) | Kaypro (default ADM-31 (C128), live)
     setting CPU speed = 4.2 MHz | 8.4 MHz | 16.8 MHz (default 4.2 MHz, live)
     setting SwiftLink = Off | $DE00 | $DF00 | $D700 (default $DE00, live)
+    setting Font = Standard | Wyse-60 (default Standard, live)
   tab 2 Input
     setting Joystick keys = Cursor ^E^X^S^D | Numbers 8 2 4 6 | I J K L | Off (default Cursor ^E^X^S^D, live)
     setting Joystick fire = Space | Return (default Space, live)

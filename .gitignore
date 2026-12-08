@@ -21,3 +21,9 @@ cores/cpm/sim/build/
 *-synth-out/
 build_mono_*/
 __pycache__/
+# user-supplied fonts (ROM-derived, never in the repo)
+*.FNT
+*.fnt
+*.ttf
+*.otf
+*.bdf

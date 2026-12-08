@@ -5,4 +5,8 @@ rtl/src/T80       Z80 core (T80 by Daniel Wallner and contributors), keeps its o
 rtl/src/font8x16.hex  font data: rtl/src/FONT_LICENSE.txt.
 rtl/src/cpm_mist_top.sv  the upstream top, REFERENCE ONLY, not built.
 The files in rtl/src are pristine; our glue is rtl/trx. The combined core is distributed under GPL-3.0.
+rtl/src/gdc7220.v, gfx_video.v, mouse_port.v  the uPD7220 GDC, the graphics line fetch / palette / scan-out and the mouse port: pristine, instantiated by rtl/trx/cpm_machine.v (step S9). Upstream has no separate gfx_fetch.v:
+                    the fetch is inside gfx_video.v (bursts of 8 words on the vid_* port); our adapter from those SDRAM-style ports to the DDR2 line port is rtl/trx/cpm_gfx_mem.v (new, GPL-3.0).
 Not copied from upstream: DeMiSTify glue, user_io, osd, sdram_ctl, pll_cpm, the 832 firmware, chameleon_usb (replaced by the TRX host and app).
+rtl/text80-font.patch (applied: rtl/text80_font.v, checked by sim/patch_text80.sh --check)  the one change to a vendored file: text80.v gets a second 4 KB font RAM (ports uf_sel, uf_we, uf_addr, uf_din, uf_q) that the app writes and reads back through cpm_regs and that is shown instead of the built-in font while uf_sel = 1 (user supplied font, Wyse-60 setting;
+                    no font data is in the repository). rtl/src/text80.v stays pristine (sha256 in SHA256SUMS.pristine); core_sources.tcl applies the patch with `patch -F0` to a temporary copy (the font path of the build is patched there as well) and sim/patch_text80.sh does the same for the benches. GPL-3.0 as text80.v.

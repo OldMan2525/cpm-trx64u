@@ -254,6 +254,40 @@ size = 0x4
     name = "reset"
     value = 0x01F00000
 
+# 0B0-0B3: the user font (Wyse-60, REGS.md): ctrl b0 sel = the Z80's text screen shows the 4 KB user font RAM instead of the built-in font (reset 0 = built-in); font_addr (12 bit, char * 16 + row) is the pointer
+# of font_data: a write stores a byte at the pointer and the pointer goes up by one, a read returns the byte at the pointer and the pointer goes up by one. The app loads the file and reads it back
+[[block]]
+name = "cpm_font"
+module = "cpm_regs"
+owner = "core"
+address = 0x101A00B0
+size = 0x4
+  [[block.property]]
+  name = "ctrl"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+    [[block.property.field]]
+    name = "sel"
+    shift = 0
+    bits = 1
+    [[block.property.state]]
+    name = "reset"
+    value = 0x00000000
+  [[block.property]]
+  name = "font_data"
+  offset = 0x1
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "font_addr"
+  offset = 0x2
+  width = 16
+  dir = "rw"
+    [[block.property.state]]
+    name = "reset"
+    value = 0x00000000
+
 # 0E0-0E7: the real-time clock the Z80 reads at ports $F0-$F8 (upstream's semantics). 0E0-0E6 the time in BCD (seconds, minutes, hours, day, month, year, weekday 0 = Sunday), rw shadow;
 # a write to rtc_commit (any value) hands the shadow to the clock at once: the Z80 then sees $F7 b7 = 1 and $F8 counts the seconds since that write (stops at 255)
 [[block]]
@@ -386,3 +420,27 @@ size = 0x9
   offset = 0x8
   width = 8
   dir = "r"
+
+# 1C0-1C2: the mouse (the layout of zxn_mouse). mouse_dx (signed, x counter), mouse_dy (signed, the host's y is down positive; the write sends the pair, the core inverts y: the Z80's $DE is up positive),
+# mouse_btn b0 left, b1 right, b2 middle (a write sends the buttons alone)
+[[block]]
+name = "cpm_mouse"
+module = "cpm_regs"
+owner = "core"
+address = 0x101A01C0
+size = 0x3
+  [[block.property]]
+  name = "mouse_dx"
+  offset = 0x0
+  width = 8
+  dir = "w"
+  [[block.property]]
+  name = "mouse_dy"
+  offset = 0x1
+  width = 8
+  dir = "w"
+  [[block.property]]
+  name = "mouse_btn"
+  offset = 0x2
+  width = 8
+  dir = "rw"

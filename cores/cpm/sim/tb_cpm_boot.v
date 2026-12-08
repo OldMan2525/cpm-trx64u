@@ -31,7 +31,7 @@ module tb_cpm_boot;
 
     wire pix_ce, audio_smp, led; wire signed [23:0] audio_l, audio_r;
     wire [5:0] vr, vg, vb; wire vhs, vvs, vhb, vvb, vvp, vfg; wire [9:0] vx; wire [8:0] vy;
-    cpm_machine dut (.clk(clk), .rst(rst), .speed(speed), .hold(1'b0), .opts(opts), .rtc_in(56'd0), .rtc_set(1'b0), .c64_keys(keys), .c64_joy1(joy1), .c64_joy2(joy2),
+    cpm_machine dut (.font_sel(1'b0), .font_we(1'b0), .font_addr(12'd0), .font_din(8'd0), .font_q(), .clk(clk), .rst(rst), .speed(speed), .hold(1'b0), .opts(opts), .rtc_in(56'd0), .rtc_set(1'b0), .c64_keys(keys), .c64_joy1(joy1), .c64_joy2(joy2), .ms_strobe(1'b0), .ms_dx(9'd0), .ms_dy(9'd0), .ms_btn(3'd0),
         .ui_clk(ui_clk), .ui_rst(ui_rst), .c_addr(c_addr), .c_cmd(c_cmd), .c_en(c_en), .c_rdy(c_rdy), .c_wdf_data(c_wdf_data), .c_wdf_mask(c_wdf_mask),
         .c_wdf_wren(c_wdf_wren), .c_rd_data(c_rd_data), .c_rd_valid(c_rd_valid),
         .b_req(sb_req), .b_we(sb_we), .b_addr(sb_addr), .b_wdata(sb_wdata), .b_wen(sb_wen), .b_rdata(sb_rdata), .b_ack(sb_ack),

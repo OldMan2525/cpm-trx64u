@@ -1,15 +1,15 @@
 # CP/M Plus core for TRX64U-MultiCore
 
 CP/M Plus 3.0 on the Commodore 64 Ultimate: a Z80 at 4.2, 8.4 or 16.8 MHz with 16 MB of banked RAM, an 80x25 screen,
-SN76489 sound, disk images, the C64U's clock, and a **SwiftLink-232 on the C64U's real cartridge port** for a serial terminal.
+a 640x400 16-colour graphics screen with a µPD7220 drawing engine (GSX), a mouse, SN76489 sound, disk images, the C64U's clock, and a **SwiftLink-232 on the C64U's real cartridge port** for a serial terminal.
 It is a port of [cpm-chameleon64](https://github.com/omnicron-c64/cpm-chameleon64) (v0.7) by omnicron-c64 to the
 [TRX64U-MultiCore](https://github.com/jondalar/TRX64U-MultiCore) host. It is a large (flat, `.cfw`) core: host and core
 are one bitstream. Credits: [CREDITS.md](CREDITS.md).
 
 Status: experimental, core id `cpm`. On a C64 Ultimate with the 0.3.0-rc3 host, CP/M 3 boots the upstream v0.7 system
 disk unchanged; disks A: and B:, DATE/TIME from the C64U clock, and a Wyse-60 in native mode at 38400 baud on a physical
-SwiftLink-232 work (WordStar 4 at 80x24 and 132x42). Not yet: the µPD7220 graphics (GSX, NOEL) and mouse (in progress),
-1571/1581 drives on the IEC port, disks C: and D:.
+SwiftLink-232 work (WordStar 4 at 80x24 and 132x42); the µPD7220 graphics (NOEL, GSXDEMO) and the optional Wyse-60 font
+work. The mouse is wired but not yet tested on the board. Not yet: 1571/1581 drives on the IEC port, disks C: and D:.
 
 ## Install
 Download `cpm.cor` from the [latest release](../../releases/latest/download/cpm.cor) and put it in the cores folder of the host.
@@ -26,7 +26,7 @@ The CP/M system disk is not included here. Download `CPM3A.IMG` (8 MB) from the 
    from the image size (Kaypro, C128 CP/M `.d64/.d71/.d81`, Apple `.dsk/.po`, ...); `SETFMT` overrides it.
    A blank 8 MB data disk in the native format can be made with cpmtools (`diskdef` in `docs/DEVELOPMENT.md`).
 4. **Menu settings:** colour (white, green, amber), terminal (ADM-31 or Kaypro), characters 80-FF (Kaypro graphics or
-   Latin-1), joystick keys, CPU speed, SwiftLink address.
+   Latin-1), joystick keys, CPU speed, SwiftLink address, font (Standard or Wyse-60, see below).
 5. **SwiftLink-232** (set the address in the menu: $DE00, $DF00 or $D700; default $DE00). The BIOS device is `SIO`:
    - `DEVICE SIO[7200]` gives **38400** baud (CP/M 3 has no 38400 code: its 7200 code is mapped to 38400),
      `DEVICE SIO[19200]` gives 19200, the other CP/M rates as they are;
@@ -37,6 +37,26 @@ The CP/M system disk is not included here. Download `CPM3A.IMG` (8 MB) from the 
    - Full-screen programs need the terminal installed in their own setup (`WSCHANGE` for WordStar, `TINST` for Turbo
      Pascal). A Wyse-60 in native mode needs "received CR" off (`ESC e 4`; `ESC e 5` turns it back on).
 6. `DATE` shows the C64U's date and time.
+7. **Graphics:** `NOEL` (colour Christmas demo), `GSXDEMO`, `GDCTEST` on the upstream system disk.
+
+## Optional: the Wyse-60 font
+The screen can use the Wyse-60 terminal's font instead of the built-in one, so the HDMI picture matches a real Wyse-60.
+The font is **not included** (the Wyse-60 fonts are traced from the terminal and state no licence): you make the font
+file yourself from your own copy, once.
+1. Get the [WY-60 fonts](https://sourceforge.net/projects/wy-60-fonts/) (`wy60fonts.zip`) and unpack it on a Linux or
+   macOS machine with Python 3 and Pillow (`pip install --user pillow`).
+2. Convert the native font (`wy60n`, a 10x16 bitmap) into the core's 8x16 format with `cores/cpm/tools/mkfont.py`
+   from this repository:
+   ```
+   python3 cores/cpm/tools/mkfont.py wy60fonts/fonts/bdf/10x16/wy60n-10x16.bdf WY60.FNT --crop --preview crop.png
+   ```
+   `--crop` keeps the 8 columns that hold the glyphs, pixel for pixel, and prints how many ink pixels fall outside
+   (none or a few is right). Without `--crop` the 10-wide design is squeezed to 8 instead; compare the two previews
+   (`--preview` draws all 256 cells) and keep the one you like. `mkfont.py --help` lists the other options; it also
+   converts `.ttf` / `.otf` fonts.
+3. In the core menu choose **Font: Wyse-60**. Without the file, the message names the folder on the stick where the
+   core looks for `WY60.FNT`: copy the file (exactly 4096 bytes) there and choose Wyse-60 again. The core loads it,
+   checks it by reading it back, and switches; **Font: Standard** switches back.
 
 ## Build
 This repository is an overlay of a TRX64U-MultiCore **v0.3.0-rc3** tree (`cores/cpm/...`). Copy it over a checkout of that
@@ -51,6 +71,7 @@ A release `vX.Y.Z` is built and tested against TRX64U-MultiCore host `X.Y.Z` and
 | Release | Host |
 |---|---|
 | v0.3.0-rc3 | 0.3.0-rc3 |
+| v0.3.0-rc3b | 0.3.0-rc3 (adds graphics, mouse, Wyse-60 font option) |
 
 ## Licence
 GPL-3.0, see [LICENSE](LICENSE); bundled parts keep their own notices (`cores/cpm/rtl/NOTICE`).

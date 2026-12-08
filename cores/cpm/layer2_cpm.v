@@ -299,9 +299,15 @@ module layer2_cpm #(
     wire  [1:0] speed;
     wire [55:0] rtc;                     // cpm_regs -> cpm_machine, both cpu_clk: no crossing
     wire        rtc_set;
+    wire        font_sel, font_we;                // cpm_regs -> text80's user font RAM (inside cpm_machine), both cpu_clk
+    wire [11:0] font_addr;
+    wire  [7:0] font_din, font_q;
+    wire        ms_strobe;
+    wire  [8:0] ms_dx, ms_dy;
+    wire  [2:0] ms_btn;
     cpm_machine #(.RAM_BASE(32'h02000000)) cpm (   // ROM_FILE: the default in cpm_machine.v, which core_sources.tcl patches to an absolute path
-        .clk(cpu_clk), .rst(mrst), .speed(speed), .hold(hold_q), .opts(opts), .rtc_in(rtc), .rtc_set(rtc_set),
-        .c64_keys(c64_keys), .c64_joy1(c64_joy1), .c64_joy2(c64_joy2),
+        .clk(cpu_clk), .rst(mrst), .speed(speed), .hold(hold_q), .opts(opts), .font_sel(font_sel), .font_we(font_we), .font_addr(font_addr), .font_din(font_din), .font_q(font_q), .rtc_in(rtc), .rtc_set(rtc_set),
+        .c64_keys(c64_keys), .c64_joy1(c64_joy1), .c64_joy2(c64_joy2), .ms_strobe(ms_strobe), .ms_dx(ms_dx), .ms_dy(ms_dy), .ms_btn(ms_btn),
         .ui_clk(ui_clk), .ui_rst(ui_rst), .c_addr(c_addr), .c_cmd(c_cmd), .c_en(c_en), .c_rdy(c_rdy), .c_wdf_data(c_wdf_data), .c_wdf_mask(c_wdf_mask),
         .c_wdf_wren(c_wdf_wren), .c_rd_data(c_rd_data), .c_rd_valid(c_rd_valid),
         .b_req(b_req), .b_we(b_we), .b_addr(b_addr), .b_wdata(b_wdata), .b_wen(b_wen), .b_rdata(b_rdata), .b_ack(b_ack),
@@ -341,10 +347,12 @@ module layer2_cpm #(
     cpm_regs regs (.clk(cpu_clk), .we(cw_we), .re(cw_re), .addr(cw_addr), .wdata(cw_wdata), .rdata(cw_rdata), .ack(cw_ack), .irq(cw_irq),
         .build(usr_access), .ddr_cal(ddr_cal), .px_we(px_we), .px_re(px_re), .px_rdata(px_rdata),
         .ev_vsync(px_ev_vsync), .ev_flip(px_ev_flip), .ev_frame(pw_frame_tgl ^ pw_tgl_q), .ev_block(mb_pend & ~mbp_q),
+        .font_sel(font_sel), .font_we(font_we), .font_addr(font_addr), .font_din(font_din), .font_q(font_q),
         .ctrl(ctrl), .opts(opts), .speed(speed), .swift_en(swift_en), .swift_base(swift_base), .status_in({halted_c, mrst}), .frames(frames), .rtc(rtc), .rtc_set(rtc_set),
         .fb_latest(fb_latest), .fb_seq(fb_seq), .fb_over(fb_over), .fb_base(fb_base), .fb_stride(fb_stride), .stage_base(stage_base),
         .mnt(mnt), .sizes(sizes), .mb_pend(mb_pend), .mb_wr(mb_wr), .mb_unit(mb_unit), .mb_lba(mb_lba), .mb_seq(mb_seq), .mb_ack(mb_ack),
-        .sd_busy(sd_busy), .st_reads(st_reads), .st_writes(st_writes), .st_last_cmd(st_last));
+        .sd_busy(sd_busy), .st_reads(st_reads), .st_writes(st_writes), .st_last_cmd(st_last),
+        .ms_strobe(ms_strobe), .ms_dx(ms_dx), .ms_dy(ms_dy), .ms_btn(ms_btn));
 
     // ------------------------------------------------------------------ picture -> DDR2 (e_*)
     cpm_pixw pixw (.clk(cpu_clk), .rst(mrst), .pix_ce(pix_ce), .vid_r(vid_r), .vid_g(vid_g), .vid_b(vid_b), .hblank(vid_hblank), .vblank(vid_vblank),

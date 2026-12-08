@@ -54,6 +54,11 @@ end
 - SwiftLink-232 at $DE00 drives a Wyse-60 in native mode at 38400; WordStar 4 at 80x24 and 132x42; at 16.8 MHz the
   Wyse only lags the HDMI picture slightly.
 
+- v0.3.0-rc3b: µPD7220 graphics (planes in DDR2 at 0x0300_0000, fetched over the machine's DDR2 port; upstream's
+  layer mixing) meet timing at 100 MHz (WNS +0.077 ns); NOEL and GSXDEMO run. The Wyse-60 font option works: a second
+  4 KB font RAM in text80 (`rtl/text80-font.patch`, applied as `rtl/text80_font.v`, `sim/patch_text80.sh --check`),
+  loaded by the app from `WY60.FNT` through registers 0B0-0B3 and checked by read-back.
+
 ## Open
-- µPD7220 graphics (GSX, NOEL) and mouse: written and bench-tested, not yet built (GDC timing at 100 MHz is the risk).
+- Mouse ($DC-$DF from the host's mouse counters): built, not yet tested on the board (direction of Y unverified).
 - 1571/1581 on the IEC port (fast serial), disks C:/D: (needs the SDK to serve more than 2 sector units).

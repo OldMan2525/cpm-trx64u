@@ -1,0 +1,39 @@
+--- text80.v
++++ text80.v
+@@ -17,6 +17,13 @@
+ 	input       [1:0] color,      // 0 white, 1 green, 2 amber
+ 	input             kgfx,       // characters 80h-FFh = Kaypro '84 block graphics
+ 
++	// user font (rtl/text80-font.patch): a second 4 KB font RAM, written and read back through uf_*, shown instead of the built-in font while uf_sel = 1
++	input             uf_sel,
++	input             uf_we,
++	input      [11:0] uf_addr,      // char * 16 + row
++	input       [7:0] uf_din,
++	output reg  [7:0] uf_q,         // one clock after uf_addr
++
+ 	output reg  [5:0] r,
+ 	output reg  [5:0] g,
+ 	output reg  [5:0] b,
+@@ -32,6 +39,13 @@
+ 	// ---------------- memories ----------------
+ 	reg  [7:0] font [0:4095];
+ 	initial $readmemh("rtl/font8x16.hex", font);
++	reg  [7:0] ufont [0:4095];
++	integer ufi;
++	initial for (ufi = 0; ufi < 4096; ufi = ufi + 1) ufont[ufi] = 8'h00;
++	always @(posedge clk) begin
++		if (uf_we) ufont[uf_addr] <= uf_din;
++		uf_q <= ufont[uf_addr];
++	end
+ 
+ 	reg  [11:0] b_addr;
+ 	wire  [7:0] b_q;
+@@ -45,7 +59,7 @@
+ 
+ 	reg [11:0] f_addr;
+ 	reg  [7:0] f_q;
+-	always @(posedge clk) f_q <= font[f_addr];
++	always @(posedge clk) f_q <= uf_sel ? ufont[f_addr] : font[f_addr];
+ 
+ 	// ---------------- timing ----------------
+ 	reg [9:0] hc = 0;

@@ -8,6 +8,7 @@ CP/M Plus F5/settings 1 set:Chars 80-FF
 CP/M Plus F5/settings 2 set:Terminal
 CP/M Plus F5/settings 3 set:CPU speed
 CP/M Plus F5/settings 4 set:SwiftLink
+CP/M Plus F5/settings 5 set:Font
 CP/M Plus F5/input 0 set:Joystick keys
 CP/M Plus F5/input 1 set:Joystick fire
 CP/M Plus F8/expert 0 fixed:13:Actions

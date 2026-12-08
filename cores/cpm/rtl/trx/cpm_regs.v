@@ -3,6 +3,7 @@
 //   000-003 ID "CPM_"   004 CAPS 0xC0   005 CAPS2 0x02   006 CONTRACT 2   008-00B BUILD   00C FEATURES (b0: the size registers are in 512 byte sectors)
 //   010 IRQ_EN, 014 IRQ_CAUSE (W1C)   020-027 DDR_CAL
 //   0A0 CTRL (b0 reset hold, reset 1; b1 halt)   0A4 STATUS   0A8 OPTS (port $94)   0A9 SPEED   0AA SWIFT_EN   0AB SWIFT_BASE   0AC-0AD FRAMES
+//   0B0 FONT_CTRL (b0 FONT_SEL, reset 0)  0B1 FONT_DATA (W: store at FONT_ADDR, address + 1; R: byte at FONT_ADDR, address + 1)  0B2-0B3 FONT_ADDR (12 bit)
 //   0C0 FB_LATEST  0C1 FRAME_SEQ  0C2-0C3 FB_OVERRUNS  0C4 FB_BASE  0C8 FB_STRIDE   0D4 STAGE_BASE
 //   0E0-0E6 RTC_SEC..RTC_WDAY (BCD, weekday 0 = Sunday)  0E7 RTC_COMMIT (W: the time goes to the Z80's ports $F0-$F8)
 //   180+8u MOUNT (b0 present), 184+8u SIZE (sectors) for the units u = 0..3
@@ -33,6 +34,11 @@ module cpm_regs (
     output wire [1:0]   speed,
     output wire         swift_en,
     output wire [1:0]   swift_base,
+    output wire         font_sel,               // text80 shows the user font RAM
+    output wire         font_we,                // write strobe of the user font RAM (cpu_clk), at font_addr
+    output wire [11:0]  font_addr,
+    output wire [7:0]   font_din,
+    input  wire [7:0]   font_q,                 // the user font RAM at font_addr, one clock after it
     input  wire [1:0]   status_in,              // b0 machine in reset, b1 held (halted)
     input  wire [15:0]  frames,
     output wire [55:0]  rtc,                    // the shadow time, byte 0 = seconds ... byte 6 = weekday
@@ -56,7 +62,12 @@ module cpm_regs (
     input  wire         sd_busy,
     input  wire [31:0]  st_reads,
     input  wire [31:0]  st_writes,
-    input  wire [7:0]   st_last_cmd
+    input  wire [7:0]   st_last_cmd,
+    // the host's mouse (counters, 1C0-1C2): a strobe per DY write (the pair) and per BTN write; dy is UP positive (the register's DY is the host's, down positive)
+    output reg          ms_strobe = 1'b0,
+    output reg  [8:0]   ms_dx = 9'd0,
+    output reg  [8:0]   ms_dy = 9'd0,
+    output reg  [2:0]   ms_btn = 3'd0
 );
     // >>> generated from cores/cpm/app/gateware.toml (T264 S2): do not edit, `tools/toml_a_gen.py gen` rewrites it
     localparam [11:0] R_IDENT_ID = 12'h000;
@@ -82,6 +93,9 @@ module cpm_regs (
     localparam [11:0] R_CPM_VIDEO_FB_BASE = 12'h0C4;
     localparam [11:0] R_CPM_VIDEO_FB_STRIDE = 12'h0C8;
     localparam [11:0] R_CPM_MEM_STAGE_BASE = 12'h0D4;
+    localparam [11:0] R_CPM_FONT_CTRL = 12'h0B0;
+    localparam [11:0] R_CPM_FONT_FONT_DATA = 12'h0B1;
+    localparam [11:0] R_CPM_FONT_FONT_ADDR = 12'h0B2;
     localparam [11:0] R_CPM_RTC_RTC_SEC = 12'h0E0;
     localparam [11:0] R_CPM_RTC_RTC_MIN = 12'h0E1;
     localparam [11:0] R_CPM_RTC_RTC_HOUR = 12'h0E2;
@@ -98,6 +112,9 @@ module cpm_regs (
     localparam [11:0] R_CPM_SD_STATS_SD_READS = 12'h1B0;
     localparam [11:0] R_CPM_SD_STATS_SD_WRITES = 12'h1B4;
     localparam [11:0] R_CPM_SD_STATS_SD_LASTCMD = 12'h1B8;
+    localparam [11:0] R_CPM_MOUSE_MOUSE_DX = 12'h1C0;
+    localparam [11:0] R_CPM_MOUSE_MOUSE_DY = 12'h1C1;
+    localparam [11:0] R_CPM_MOUSE_MOUSE_BTN = 12'h1C2;
     // <<< generated
     reg [7:0]   ctrl_r = 8'h01;
     reg [7:0]   opts_r = 8'h00;                  // upstream defaults: white, cursor-key joystick, space fire, Kaypro graphics, ADM-31
@@ -113,7 +130,12 @@ module cpm_regs (
     reg         rtc_pulse = 1'b0;
     reg         ack_pulse = 1'b0;
     reg [7:0]   irq_en = 8'd0, cause = 8'd0;
+    reg         fsel_r = 1'b0;
+    reg [11:0]  faddr_r = 12'd0;
+    reg [7:0]   fdin_r = 8'd0;
+    reg         fwe_r = 1'b0;                   // a write of FONT_DATA, executed one clock later (the address then goes up)
     reg [7:0]   q = 8'd0;
+    reg [7:0]   mdx_r = 8'd0;                    // the mouse: x delta waiting for the DY write
     reg         q_p6 = 1'b0, ack_r = 1'b0;
     wire        win  = addr[16];
     wire [3:0]  page = addr[15:12];
@@ -125,6 +147,10 @@ module cpm_regs (
 
     assign px_we = we & ~win & (page == 4'h6);
     assign px_re = re & ~win & (page == 4'h6);
+    assign font_sel = fsel_r;
+    assign font_we = fwe_r;
+    assign font_addr = faddr_r;
+    assign font_din = fdin_r;
     assign ctrl = ctrl_r;
     assign opts = opts_r;
     assign speed = speed_r;
@@ -149,6 +175,9 @@ module cpm_regs (
         ack_r <= 1'b0;
         ack_pulse <= 1'b0;
         rtc_pulse <= 1'b0;
+        ms_strobe <= 1'b0;
+        fwe_r <= 1'b0;
+        if (fwe_r) faddr_r <= faddr_r + 12'd1;
         if (re | we) ack_r <= 1'b1;
         q_p6 <= 1'b0;
         if (re && !win && page == 4'h6) q_p6 <= 1'b1;
@@ -157,6 +186,10 @@ module cpm_regs (
             if (off == R_CPM_IRQ_IRQ_EN) irq_en <= wdata;
             if (off == R_CPM_IRQ_IRQ_CAUSE) cause <= (cause & ~wdata) | ev;
             if (off == R_CPM_MACHINE_CTRL) ctrl_r <= wdata;
+            if (off == R_CPM_FONT_CTRL) fsel_r <= wdata[0];
+            if (off == R_CPM_FONT_FONT_DATA) begin fdin_r <= wdata; fwe_r <= 1'b1; end
+            if (off == R_CPM_FONT_FONT_ADDR) faddr_r[7:0] <= wdata;
+            if (off == R_CPM_FONT_FONT_ADDR + 12'd1) faddr_r[11:8] <= wdata[3:0];
             if (off == R_CPM_MACHINE_OPTS) opts_r <= wdata;
             if (off == R_CPM_MACHINE_SPEED) speed_r <= wdata[1:0];
             if (off == R_CPM_MACHINE_SWIFT_EN) swen_r <= wdata[0];
@@ -171,9 +204,13 @@ module cpm_regs (
                 if (off[2]) sz_r[32 * mu + 8 * bi +: 8] <= wdata;
             end
             if (off == R_CPM_MBOX_MBOX_DONE && wdata[7:4] == mb_seq) ack_pulse <= 1'b1;   // only the answer to the request that is pending counts
+            if (off == R_CPM_MOUSE_MOUSE_DX) mdx_r <= wdata;
+            if (off == R_CPM_MOUSE_MOUSE_DY) begin ms_dx <= {mdx_r[7], mdx_r}; ms_dy <= 9'd0 - {wdata[7], wdata}; mdx_r <= 8'd0; ms_strobe <= 1'b1; end
+            if (off == R_CPM_MOUSE_MOUSE_BTN) begin ms_btn <= wdata[2:0]; ms_dx <= 9'd0; ms_dy <= 9'd0; ms_strobe <= 1'b1; end
         end
 
         q <= 8'h00;
+        if (re && reg_pg && off == R_CPM_FONT_FONT_DATA) faddr_r <= faddr_r + 12'd1;
         if (reg_pg) begin
             case (off)
                 R_IDENT_ID: q <= id[7:0];
@@ -198,6 +235,10 @@ module cpm_regs (
                 R_CPM_DDR_CAL_DDR_CAL1 + 12'd1: q <= ddr_cal[47:40];
                 R_CPM_DDR_CAL_DDR_CAL1 + 12'd2: q <= ddr_cal[55:48];
                 R_CPM_DDR_CAL_DDR_CAL1 + 12'd3: q <= ddr_cal[63:56];
+                R_CPM_FONT_CTRL: q <= {7'd0, fsel_r};
+                R_CPM_FONT_FONT_DATA: q <= font_q;
+                R_CPM_FONT_FONT_ADDR: q <= faddr_r[7:0];
+                R_CPM_FONT_FONT_ADDR + 12'd1: q <= {4'd0, faddr_r[11:8]};
                 R_CPM_MACHINE_CTRL: q <= ctrl_r;
                 R_CPM_MACHINE_STATUS: q <= {4'd0, sd_busy, |mnt_r, status_in};
                 R_CPM_MACHINE_OPTS: q <= opts_r;
@@ -243,6 +284,7 @@ module cpm_regs (
                 R_CPM_SD_STATS_SD_WRITES + 12'd2: q <= st_writes[23:16];
                 R_CPM_SD_STATS_SD_WRITES + 12'd3: q <= st_writes[31:24];
                 R_CPM_SD_STATS_SD_LASTCMD: q <= st_last_cmd;
+                R_CPM_MOUSE_MOUSE_BTN: q <= {5'd0, ms_btn};
                 default: if (off >= R_CPM_SD_SD_MOUNT && off < R_CPM_SD_SD_MOUNT + 12'd32) begin
                     if (off[2]) q <= sz_r[32 * mu + 8 * bi +: 8];
                     else if (bi == 2'd0) q <= {7'd0, mnt_r[mu]};
