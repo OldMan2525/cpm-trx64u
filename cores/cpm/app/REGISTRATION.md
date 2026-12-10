@@ -1,6 +1,6 @@
-# Registration of the CP/M app outside cores/cpm (verified in a scratch tree of v0.3.0-rc3 + cores/cpm; nothing here is applied in the repository)
+# Registration of the CP/M app outside cores/cpm (verified in a scratch tree of v0.3.0 + cores/cpm; nothing here is applied in the repository)
 
-All paths are in the rc3 tree. Commands run from its root.
+All paths are in the 0.3.0 tree. Commands run from its root.
 
 ## Lines to add (the gate is green with them)
 
@@ -17,7 +17,7 @@ No other file lists the core: `tools/core_toml.py --check` (ok, 16 large-core de
 
 ## Applying the lines
 
-`python3 cores/cpm/tools/register.py` (from the rc3 checkout's root, with cores/cpm in place) applies every line above (1 to 4: nine edits, each matched exactly once, a second run changes nothing). Nothing is applied in this repository.
+`python3 cores/cpm/tools/register.py` (from the 0.3.0 checkout's root, with cores/cpm in place) applies every line above (1 to 4: nine edits, each matched exactly once, a second run changes nothing). Nothing is applied in this repository.
 
 ## Gates that were red and are green now
 

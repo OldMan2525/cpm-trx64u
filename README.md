@@ -6,10 +6,10 @@ It is a port of [cpm-chameleon64](https://github.com/omnicron-c64/cpm-chameleon6
 [TRX64U-MultiCore](https://github.com/jondalar/TRX64U-MultiCore) host. It is a large (flat, `.cfw`) core: host and core
 are one bitstream. Credits: [CREDITS.md](CREDITS.md).
 
-Status: experimental, core id `cpm`. On a C64 Ultimate with the 0.3.0-rc3 host, CP/M 3 boots the upstream v0.7 system
+Status: experimental, core id `cpm`. On a C64 Ultimate with the 0.3.0 host, CP/M 3 boots the upstream v0.7 system
 disk unchanged; disks A: and B:, DATE/TIME from the C64U clock, and a Wyse-60 in native mode at 38400 baud on a physical
 SwiftLink-232 work (WordStar 4 at 80x24 and 132x42); the µPD7220 graphics (NOEL, GSXDEMO) and the optional Wyse-60 font
-work. The mouse is wired but not yet tested on the board. Not yet: 1571/1581 drives on the IEC port, disks C: and D:.
+work. The mouse works (tested with DR Draw). Not yet: 1571/1581 drives on the IEC port, disks C: and D:.
 
 ## Install
 Download `cpm.cor` from the [latest release](../../releases/latest/download/cpm.cor) and put it in the cores folder of the host.
@@ -38,6 +38,10 @@ The CP/M system disk is not included here. Download `CPM3A.IMG` (8 MB) from the 
      Pascal). A Wyse-60 in native mode needs "received CR" off (`ESC e 4`; `ESC e 5` turns it back on).
 6. `DATE` shows the C64U's date and time.
 7. **Graphics:** `NOEL` (colour Christmas demo), `GSXDEMO`, `GDCTEST` on the upstream system disk.
+8. **Wyse-60 helpers** (`cores/cpm/tools/wyse`, assemble with `z80asm`): `WYSET` sets columns (80/132), lines, status line,
+   cursor, received-CR mode, the Wyse clock and a status-line message from CP/M, e.g. `WYSET 132 42 STATUS EXT TIME CROFF`;
+   `WYTEST` tries single codes. GSX programs such as DR Draw use the core's `ASSIGN.SYS` (`01 @:DDCHAM`); the mouse moves the
+   GSX cross-hair.
 
 ## Optional: the Wyse-60 font
 The screen can use the Wyse-60 terminal's font instead of the built-in one, so the HDMI picture matches a real Wyse-60.
@@ -59,7 +63,7 @@ file yourself from your own copy, once.
    checks it by reading it back, and switches; **Font: Standard** switches back.
 
 ## Build
-This repository is an overlay of a TRX64U-MultiCore **v0.3.0-rc3** tree (`cores/cpm/...`). Copy it over a checkout of that
+This repository is an overlay of a TRX64U-MultiCore **v0.3.0** tree (`cores/cpm/...`). Copy it over a checkout of that
 tag on a new branch, register the core (`python3 cores/cpm/tools/register.py`), commit, and build. `build_core.sh`
 packs the shared app, which has no code of this core: use `cores/cpm/tools/build_ownapp.sh cpm <checkout>` instead
 (build, link the core's own app with `tools/sdk_core_app.sh`, pack with `tools/pack_large_cor.sh`; Vivado 2024.1, about
@@ -72,6 +76,7 @@ A release `vX.Y.Z` is built and tested against TRX64U-MultiCore host `X.Y.Z` and
 |---|---|
 | v0.3.0-rc3 | 0.3.0-rc3 |
 | v0.3.0-rc3b | 0.3.0-rc3 (adds graphics, mouse, Wyse-60 font option) |
+| v0.3.0 | 0.3.0 (same features as rc3b, built on the 0.3.0 release) |
 
 ## Licence
 GPL-3.0, see [LICENSE](LICENSE); bundled parts keep their own notices (`cores/cpm/rtl/NOTICE`).

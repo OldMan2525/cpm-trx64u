@@ -1,4 +1,4 @@
-Copy of the host files cores/cpm/mono/build_mono.tcl reads, taken from host/ of TRX64U-MultiCore v0.3.0-rc3 at commit a7c61fc079b6ca82c0a94b2d1e1d61ba31e1553d, made by cores/cpm/tools/gen_mono.py.
+Copy of the host files cores/cpm/mono/build_mono.tcl reads, taken from host/ of TRX64U-MultiCore v0.3.0 at commit d2c1aff7f0815d44c026a1662b5990f0fb8c892c, made by cores/cpm/tools/gen_mono.py.
 'Copies instead' (Alex, T164 3a Q1): a change in host/ does not move this core's cache key or its build; a host fix reaches this core only by regenerating this folder
 from a newer tree on purpose (gen_mono.py --ref <tree>), then updating this line. The file list is the one of cores/zx/mono/host (the large core with the fewest edits);
 the files are host/'s own, NOT the zx copy's (which predates the rc3 host changes: T181 hotkeys, T283 D4 registered window buses, T265 AVID pins in pins.xdc, av_std in hdmi_out.v).

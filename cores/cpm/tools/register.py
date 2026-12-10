@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Applies the registration of the CP/M core (cores/cpm/app/REGISTRATION.md) to a TRX64U-MultiCore v0.3.0-rc3 checkout.
+"""Applies the registration of the CP/M core (cores/cpm/app/REGISTRATION.md) to a TRX64U-MultiCore v0.3.0 checkout.
 
   python3 cores/cpm/tools/register.py [--root <checkout>] [--no-logos]
 
 Each edit is matched exactly once (the old text must occur once); an edit whose new text is already there is skipped, so a second run changes nothing.
 A text that is found zero or several times stops the run with a non-zero status and nothing of that file is written.
-Without --no-logos it also tries tools/core_logos/build.py (the contact sheet depends on the number of cores; rc3's own run is red on 'diag', which has no logo)."""
+Without --no-logos it also tries tools/core_logos/build.py (the contact sheet depends on the number of cores; 0.3.0's own run is red on 'diag', which has no logo)."""
 import argparse, os, subprocess, sys
 
 CPM_ROWS = '''    dict(id="cpm", match=("cp/m",), title="CP/M Plus", folder="cpm", files="none", needed="a disk image (A:)",
@@ -79,7 +79,7 @@ def main():
     if not a.no_logos:
         r = subprocess.run([sys.executable, "-I", "tools/core_logos/build.py"], cwd=a.root).returncode
         if r:
-            print("register: note: core_logos/build.py is red on 'diag' (no logo) in rc3 itself; the contact sheet was not regenerated, which is upstream's state")
+            print("register: note: core_logos/build.py is red on 'diag' (no logo) in 0.3.0 itself; the contact sheet was not regenerated, which is upstream's state")
     return rc
 
 

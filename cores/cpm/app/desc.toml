@@ -3,7 +3,7 @@
 # has no ROM: the boot monitor is in its source (rtl/src/bootrom.hex) and CP/M Plus is on the disk image the user mounts (the upstream release CPM3A.IMG boots unchanged).
 # The gateware's facts are in gateware.toml (TOML A, written from rtl/trx/cpm_regs.v and REGS.md, checked by tools/rtl_check.py); a register is written as "block.property", a reset value as "block.property.state".
 # The sector media's registers (mount_reg, feat_reg, mbox_*) are numbers: descrec resolves names in reg, reg_* and fb_* keys only.
-# v1 serves two disks, A: and B: (the rc3 SDK's sector service takes at most two units); C: and D: (units 2 and 3 of the register block) come with a base that serves four.
+# v1 serves two disks, A: and B: (the 0.3.0 SDK's sector service takes at most two units); C: and D: (units 2 and 3 of the register block) come with a base that serves four.
 toml_a = "gateware.toml"
 
 [core]

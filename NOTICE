@@ -9,4 +9,4 @@ cores/cpm/rtl/src/cpm_mist_top.sv  the upstream top, REFERENCE ONLY, not built.
 The files in cores/cpm/rtl/src are pristine; our glue is cores/cpm/rtl/trx. The combined core is distributed under GPL-3.0.
 Not copied from upstream: DeMiSTify glue, user_io, osd, sdram_ctl, pll_cpm, the 832 firmware, chameleon_usb (replaced by the TRX host and app).
 
-cores/cpm/mono/host: copies of the TRX64U-MultiCore host shell (Jondalar), v0.3.0-rc3 a7c61fc0, see cores/cpm/mono/host/FROM.
+cores/cpm/mono/host: copies of the TRX64U-MultiCore host shell (Jondalar), v0.3.0 d2c1aff7, see cores/cpm/mono/host/FROM.

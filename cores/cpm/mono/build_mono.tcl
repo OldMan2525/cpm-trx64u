@@ -1,5 +1,5 @@
 # CP/M Plus (cpm-chameleon64) as a LARGE core - one full bitstream of the XC7A50T, no partition (ADR-0065; cores/cpm/PLAN.md). Derived from cores/zx/mono/build_mono.tcl by
-# cores/cpm/tools/gen_mono.py (flow of cores/zxnext/mono/build_mono.tcl): the host top (mono/host/top.v, the live host/ files of v0.3.0-rc3) and layer2_cpm (as the module "layer2"
+# cores/cpm/tools/gen_mono.py (flow of cores/zxnext/mono/build_mono.tcl): the host top (mono/host/top.v, the live host/ files of v0.3.0) and layer2_cpm (as the module "layer2"
 # top.v instantiates) in ONE design: no HD.RECONFIGURABLE, no pblocks, no out-of-context checkpoints, no ICAP swap. Pins and timing constraints are the host's own (mono/host/*.xdc,
 # the A/V port's AVID pins are in host pins.xdc). The core's sources are core_sources.tcl. Nothing under host/ is edited: Vivado's working directory is host/ and this script is read from cores/cpm/mono/.
 #

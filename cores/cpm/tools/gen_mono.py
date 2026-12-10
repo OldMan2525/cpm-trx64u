@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make the LARGE-core glue of cores/cpm from the TRX64U-MultiCore v0.3.0-rc3 tree (tools/check_large_copies.py rule: 'Copies instead').
+"""Make the LARGE-core glue of cores/cpm from the TRX64U-MultiCore v0.3.0 tree (tools/check_large_copies.py rule: 'Copies instead').
 
   python3 cores/cpm/tools/gen_mono.py [--ref <TRX checkout, default: the tree this core is copied into>] [--check]
 
@@ -16,7 +16,7 @@ import argparse, filecmp, os, re, shutil, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CPM = os.path.normpath(os.path.join(HERE, ".."))
-SRC_COMMIT = "a7c61fc079b6ca82c0a94b2d1e1d61ba31e1553d"
+SRC_COMMIT = "d2c1aff7f0815d44c026a1662b5990f0fb8c892c"
 
 # the host files cores/zx/mono/build_mono.tcl reads (its FROM list), taken from host/
 FILES = """app_i2c.v app_input.v av_rgb.v bling_io.v bling_keyboard.v bootrom_pkg.vhd c64_text.v c64u_keyboard.v cache_cfg_pkg.vhd cal_seq.v cart_fill.v case_leds.v
@@ -68,7 +68,7 @@ def edit_overlay(t):
 def edit_tcl(t):
     t = sub1(t, r"\A.*?(?=set part xc7a50tfgg484-1)",
         "# CP/M Plus (cpm-chameleon64) as a LARGE core - one full bitstream of the XC7A50T, no partition (ADR-0065; cores/cpm/PLAN.md). Derived from cores/zx/mono/build_mono.tcl by\n"
-        "# cores/cpm/tools/gen_mono.py (flow of cores/zxnext/mono/build_mono.tcl): the host top (mono/host/top.v, the live host/ files of v0.3.0-rc3) and layer2_cpm (as the module \"layer2\"\n"
+        "# cores/cpm/tools/gen_mono.py (flow of cores/zxnext/mono/build_mono.tcl): the host top (mono/host/top.v, the live host/ files of v0.3.0) and layer2_cpm (as the module \"layer2\"\n"
         "# top.v instantiates) in ONE design: no HD.RECONFIGURABLE, no pblocks, no out-of-context checkpoints, no ICAP swap. Pins and timing constraints are the host's own (mono/host/*.xdc,\n"
         "# the A/V port's AVID pins are in host pins.xdc). The core's sources are core_sources.tcl. Nothing under host/ is edited: Vivado's working directory is host/ and this script is read from cores/cpm/mono/.\n"
         "#\n# Environment (all optional):\n#   TRX_BUILD     output directory under host/ (default build_mono)\n#   TRX_STOP      synth | place | route (default route = also writes the bitstream)\n"
@@ -114,7 +114,7 @@ def build(ref, out):
     wr(os.path.join(out, "mono/build.sh"), edit_sh(rd(os.path.join(ref, "cores/zx/mono/build.sh"))))
     os.chmod(os.path.join(out, "mono/build.sh"), 0o755)
     files = sorted(os.path.relpath(os.path.join(r, f), dst) for r, _, fs in os.walk(dst) for f in fs if f != "FROM")
-    frm = ("Copy of the host files cores/cpm/mono/build_mono.tcl reads, taken from host/ of TRX64U-MultiCore v0.3.0-rc3 at commit %s, made by cores/cpm/tools/gen_mono.py.\n"
+    frm = ("Copy of the host files cores/cpm/mono/build_mono.tcl reads, taken from host/ of TRX64U-MultiCore v0.3.0 at commit %s, made by cores/cpm/tools/gen_mono.py.\n"
            "'Copies instead' (Alex, T164 3a Q1): a change in host/ does not move this core's cache key or its build; a host fix reaches this core only by regenerating this folder\n"
            "from a newer tree on purpose (gen_mono.py --ref <tree>), then updating this line. The file list is the one of cores/zx/mono/host (the large core with the fewest edits);\n"
            "the files are host/'s own, NOT the zx copy's (which predates the rc3 host changes: T181 hotkeys, T283 D4 registered window buses, T265 AVID pins in pins.xdc, av_std in hdmi_out.v).\n"

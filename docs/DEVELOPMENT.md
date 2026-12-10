@@ -3,7 +3,7 @@
 Condensed from the plan and build-steps documents of the development repository.
 
 ## Architecture
-- Core id `cpm`, large (flat, `.cfw`) core on the TRX64U-MultiCore 0.3.0-rc3 host; descriptor `cores/cpm/mono/core.toml`.
+- Core id `cpm`, large (flat, `.cfw`) core on the TRX64U-MultiCore 0.3.0 host; descriptor `cores/cpm/mono/core.toml`.
   The core app is the 0.3.0 kind: `cores/cpm/app/{desc.toml,gateware.toml,sdk.toml,lib/cpm.cc}`, linked from the SDK.
 - Machine on cpu_clk 100 MHz with clock enables (`cpm_clk.v`): T80 Z80 at 4.2 / 8.4 / 16.8 MHz (T80 -> T80 paths are
   4-clock multicycle paths, `cores/cpm/cpm_timing.tcl`), pixel 25.2 MHz, SN76489 3.58 MHz, 1 MHz timer.
@@ -11,7 +11,7 @@ Condensed from the plan and build-steps documents of the development repository.
   (`cpm_mem.v`); boot monitor in BRAM; frame buffers at 0x0100_0000; disk staging sector at 0x01F0_0000.
 - Video: upstream `text80.v` renders 640x400, `cpm_pixw.v` writes it to the host's frame buffer (scale 2 on 1080p).
 - Disks: ports $B0-$BA bit-exact to upstream over the app's sector mailbox (`cpm_sd.v`; the gateware has 4 units,
-  the rc3 SDK serves 2: A: and B:). Register map: `cores/cpm/REGS.md`.
+  the 0.3.0 SDK serves 2: A: and B:). Register map: `cores/cpm/REGS.md`.
 - Clock: ports $F0-$F8 as upstream; the app writes the C64U's wall time at start and every 3 s.
 - Serial: the Kaypro SIO ports ($00, $04, $06, $E8) keep upstream's behaviour and are backed by `cpm_swift.v`, which
   drives the C64U's physical expansion port (pin timing and buffer turnaround as the host's `slot_port_c64ref.v`; the
@@ -22,7 +22,7 @@ Condensed from the plan and build-steps documents of the development repository.
 ## Build (on the VM)
 One checkout per core (other cores' work switches the branch of a shared checkout):
 ```
-git clone -q -b cpm-core <your TRX64U-MultiCore checkout or fork at v0.3.0-rc3> ~/trx-cpm   # or: git checkout -b cpm-core v0.3.0-rc3
+git clone -q -b cpm-core <your TRX64U-MultiCore checkout or fork at v0.3.0> ~/trx-cpm   # or: git checkout -b cpm-core v0.3.0
 rsync -a <this repository>/cores/cpm/ ~/trx-cpm/cores/cpm/
 cd ~/trx-cpm && python3 cores/cpm/tools/register.py && git add -A && git commit -m "cpm core"
 install -m 755 cores/cpm/tools/build_ownapp.sh ~/bin/ && build_ownapp.sh cpm ~/trx-cpm
@@ -58,6 +58,9 @@ end
   layer mixing) meet timing at 100 MHz (WNS +0.077 ns); NOEL and GSXDEMO run. The Wyse-60 font option works: a second
   4 KB font RAM in text80 (`rtl/text80-font.patch`, applied as `rtl/text80_font.v`, `sim/patch_text80.sh --check`),
   loaded by the app from `WY60.FNT` through registers 0B0-0B3 and checked by read-back.
+
+- v0.3.0 (2026-12-10): rebuilt on the 0.3.0 release (host, contract and SDK as in rc3; WNS +0.077 ns); boot, DATE, NOEL,
+  the Wyse at 38400 and the Wyse-60 font checked on the board.
 
 ## Open
 - Mouse ($DC-$DF from the host's mouse counters): built, not yet tested on the board (direction of Y unverified).
