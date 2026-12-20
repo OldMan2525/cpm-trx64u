@@ -449,6 +449,9 @@ module top #(
     wire        wifi_boot_u, wifi_enable_u, esp_we, esp_re, esp_boot_o, esp_dis_o, esp_oe;   // T152 S8
     wire [3:0]  esp_addr;
     wire [7:0]  esp_wdata, esp_rdata;
+    wire        trng_re;                    // T239.4.2 P3: the true random generator (trng.v), region r_trng of ultimate_sys
+    wire [3:0]  trng_addr;
+    wire [7:0]  trng_rdata;
     wire [7:0]  ai2c_wdata, ai2c_rdata;
     wire [2:0]  ai2c_scl_lo, ai2c_sda_lo;
     wire        app_c64_reset, app_c64_pause;
@@ -739,6 +742,7 @@ module top #(
         .i2c_rdata(ai2c_rdata),
         .wifi_boot(wifi_boot_u), .wifi_enable(wifi_enable_u),
         .esp_we(esp_we), .esp_re(esp_re), .esp_addr(esp_addr), .esp_wdata(esp_wdata), .esp_rdata(esp_rdata),
+        .trng_re(trng_re), .trng_addr(trng_addr), .trng_rdata(trng_rdata),
         .ovl_we(ovl_we), .ovl_addr(ovl_addr), .ovl_wdata(ovl_wdata), .ovl_rdata(ovl_rdata),
         .pal_we(pal_we), .pal_addr(pal_addr), .pal_wdata(pal_wdata),
         .bl_we(bl_we), .bl_addr(bl_addr), .bl_wdata(bl_wdata), .bl_rdata(bl_rdata), .bl_irq(bl_irq),
@@ -1030,9 +1034,9 @@ module top #(
     //     only the CPU (as before T12 B), whatever GATE_CTRL says (the app's
     //     stop is a machine pause only with GATE_CTRL b0, trx_sys.v);
     //     read bit 8 = the machine is paused;
-    //   10 I2C by hand (tools/i2cx.py), 11 BLING_KEYB changes recorded;
-    //   12 Ethernet frames received {CRC ok, all}, 13 sent {video frames,
-    //   MAC frames}, 14 {app DMA bytes, PHY carrier edges}, 15 {0};
+    //   10 I2C by hand (tools/i2cx.py), 11 {0};
+    //   12 Ethernet frames received {CRC ok, all}, 13 {0, frames the MAC
+    //   sent}, 14 {0, PHY carrier edges}, 15 {0};
     //   0x10 USB: read ULPI_CLOCK in kHz, write bit 0 inverts ULPI_RESET, bit 1
     //   lets the app's ULPI reset reach the PHY; 0x11 {DIR edges, ULPI_RESET,
     //   HUB_RESETn, those two bits} (usb_phy.v);
@@ -1055,14 +1059,17 @@ module top #(
     //   per frame (sys_clk counts between two line-0 starts); 0x34 HDMI
     //   {gt_ready, pix_locked, scaler locked, 0, output frames in the last
     //   second (12), pixel clocks per frame / 256 (16)};
-    //   (registers answer only at 0x100000-0x1000FF, groups 0-3 of bits 7:4;
+    //   0x40-0x47 RISC-V tap (rv_dbg.v, below), 0x50-0x52 DDR2 calibration,
+    //   0x60/0x61 data cache (T133);
+    //   (registers answer only at 0x100000-0x10006F, groups 0-6 of bits 7:4;
     //   the rest of 0x100000-0x100FFF reads 0)
     // 0x101000-0x1013FF: our IO block's page JTAG_PAGE (trx_sys.v, 32-bit
     //   words at byte offset 4 x bits 9:0; only its pages in the C64 clock:
     //   0 from 0x100 (and ID at 0), 1, 5); 0x101400 JTAG_PAGE; the rest of
     //   0x101000-0x1FFFFF reads 0
-    // 0x200000-0x200FFF: RISC-V console ring (4 bytes per read, see con_ring.v)
-    // 0x300000-0x3003FF: BLING_KEYB edge recorder (above)
+    // 0x200000-0x2FFFFF: RISC-V console ring, 4 KiB repeated (4 bytes per read,
+    //   address bits 11:2, see con_ring.v)
+    // 0x300000-0x3FFFFF: reads 0
     // 0x400000-0x7FFFFF: DDR2, 32-bit words, window + word address bits 21:0
     // 0x800000-0xFFFFFF: DDR2, 16-bit words, window + address bits 22:0
     wire [23:0] dbg_addr;
@@ -1073,26 +1080,22 @@ module top #(
     (* ASYNC_REG = "TRUE" *) reg [31:0] dc_data_s1, dc_data_s2;   // T133: cpu_clk -> sys_clk
     wire [255:0] rv_hold;                   // rv_dbg.v, below
     (* ASYNC_REG = "TRUE" *) reg [255:0] rv_hold_s1, rv_hold_s2;   // still between snapshots
-    reg         dbg_is_reg, dbg_is_ddr, dbg_is_con, dbg_is_edge, dbg_is_trx, dbg_is_ram, dbg_rvalid_fast;
+    reg         dbg_is_reg, dbg_is_ddr, dbg_is_con, dbg_is_trx, dbg_is_ram, dbg_rvalid_fast;
     wire        dbg_trx_sel = dbg_addr[23:12] == 12'h101;
 
-    // BLING_KEYB edge recorder, for working out its protocol: every change of
-    // the line is stored as {new level, sys_clk count bits 30:0}, 1024 of them,
-    // read at 0x300000 + n; register 11 counts the changes so far.
-    (* ASYNC_REG = "TRUE" *) reg [2:0] bk_s = 3'b111;
-    reg  [30:0] bk_time = 31'd0;
-    reg  [31:0] bk_count = 32'd0;
-    reg  [31:0] bk_mem [0:1023];
-    reg  [31:0] bk_rdata;
-    always @(posedge sys_clk) begin
-        bk_s    <= {bk_s[1:0], BLING_KEYB};
-        bk_time <= bk_time + 31'd1;
-        if (bk_s[2] != bk_s[1]) begin
-            if (bk_count < 32'd1024) bk_mem[bk_count[9:0]] <= {bk_s[1], bk_time};
-            bk_count <= bk_count + 32'd1;
-        end
-        bk_rdata <= bk_mem[dbg_addr[9:0]];
+    wire        bl_led_frame;                // bling_io's WS2812 output, gated onto BLING_LED below
+    // T290 D4: the host's keyboard LED chain stays dark from its configuration until its application enables it (a write of 0xB1 to the last byte of the bling
+    // board's window, IO 0x1010 09FF; any other value takes it away). The keyboard board announces itself once per power-on to the first light it sees; a host that
+    // sent frames from the start took that announce from the stock firmware started after it (#285). cpu_clk, like bling_io.
+    reg         bl_app_en = 1'b0;
+    reg         bl_led_gated = 1'b0;
+    always @(posedge cpu_clk) begin
+        if (bl_we && bl_addr == 12'h9FF) bl_app_en <= (bl_wdata == 8'hB1);
+        bl_led_gated <= bl_app_en & bl_led_frame;
     end
+    // BLING_KEYB into sys_clk for bling_keyboard
+    (* ASYNC_REG = "TRUE" *) reg [1:0] bk_s = 2'b11;
+    always @(posedge sys_clk) bk_s <= {bk_s[0], BLING_KEYB};
     wire        bl_rx_tgl, bl_locked, bl_lock_off;
     (* ASYNC_REG = "TRUE" *) reg [1:0] bl_lock_off_s = 2'b00;
     always @(posedge sys_clk) bl_lock_off_s <= {bl_lock_off_s[0], bl_lock_off};
@@ -1104,10 +1107,13 @@ module top #(
                   .rdata(bl_rdata), .irq(bl_irq),
                   .rx_tgl(bl_rx_tgl), .rx_byte(bl_last), .locked(bl_locked), .lock_off(bl_lock_off),
                   .drive_act(cled_s2[2]), .hd_act(!drive_leds_n[1]), .lamp_en(caseled_set && caseled_sel[3:0] == 4'd4),
-                  .bling_led(BLING_LED));
+                  .bling_led(bl_led_frame));
+    assign BLING_LED = bl_led_gated;
     // T152 S8: the ESP32's GPIO0 (BOOT) and EN (DIS); z until the app arms esp_ctl at 0x10060910
     esp_ctl esp (.clk(cpu_clk), .rst(cpu_rst), .we(esp_we), .re(esp_re), .addr(esp_addr), .wdata(esp_wdata), .rdata(esp_rdata),
                  .boot_i(wifi_boot_u), .enable_i(wifi_enable_u), .boot_o(esp_boot_o), .dis_o(esp_dis_o), .oe(esp_oe));
+    // T239.4.2 P3: the true random generator at 0x10060920 (ring oscillators and the SP 800-90B health tests; placement in trng.xdc)
+    assign trng_rdata = 8'h00;     // cores/cpm/tools/gen_mono.py: no TRNG in the large core (trng.v / trng.xdc are the host's)
     // T195: the board's buttons; the debounce counts ultimate_sys's 1 ms tick
     ui_buttons ubtn (.clk(cpu_clk), .tick_1ms(drv_t1k), .pin_n(UI_BUTTON), .btn(ui_btn));
     assign WIFI_BOOT = esp_oe ? esp_boot_o : 1'bz;
@@ -1145,7 +1151,6 @@ module top #(
             dbg_is_trx <= dbg_trx_sel;
             dbg_is_ram <= dbg_addr[23:16] == 8'h00;
             dbg_is_con <= dbg_addr[23:20] == 4'h2;
-            dbg_is_edge <= dbg_addr[23:20] == 4'h3;
             dbg_is_ddr <= dbg_ddr_sel;
         end
         if (dbg_we && dbg_addr == 24'h100008) ddr_window <= dbg_wdata[2:0];
@@ -1175,7 +1180,6 @@ module top #(
             4'd7: dbg_reg <= {mdio_ovr[31], 28'd0, mdio_in, mdio_ovr[1:0]};  // MDIO by hand
             4'd9: dbg_reg <= {23'd0, c64_halted, 3'd0, machine_ctl};
             4'd10: dbg_reg <= {i2c_ovr[31], 17'd0, ai2c_own, ai2c_scan, i2c_lv_s[11:0]};
-            4'd11: dbg_reg <= bk_count;
             4'd12: dbg_reg <= {cnt_rx_ok, cnt_rx};         // Ethernet frames received: CRC ok, all
             4'd13: dbg_reg <= {16'd0, cnt_tx};             // sent: MAC frames and the core's packet frames (the stream frame count is the core's)
             4'd14: dbg_reg <= {16'd0, cnt_crs};            // PHY carrier edges
@@ -1239,7 +1243,7 @@ module top #(
     jtag_dbg dbg (
         .clk(sys_clk), .addr(dbg_addr), .wdata(dbg_wdata), .re(dbg_re), .we(dbg_we),
         .rdata(dbg_is_ddr ? jtag_ddr_rdata : dbg_is_reg ? dbg_reg :
-               dbg_is_con ? con_rdata : dbg_is_edge ? bk_rdata : dbg_is_trx ? trx_j_rdata :
+               dbg_is_con ? con_rdata : dbg_is_trx ? trx_j_rdata :
                dbg_is_ram ? {24'd0, ram_rdata} : 32'd0),
         .rvalid(dbg_rvalid_fast || (dbg_is_ddr && jtag_ddr_done) || (dbg_is_trx && trx_j_rvalid))
     );

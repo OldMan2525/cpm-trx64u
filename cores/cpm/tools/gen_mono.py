@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make the LARGE-core glue of cores/cpm from the TRX64U-MultiCore v0.3.0 tree (tools/check_large_copies.py rule: 'Copies instead').
+"""Make the LARGE-core glue of cores/cpm from the TRX64U-MultiCore v0.3.5 tree (tools/check_large_copies.py rule: 'Copies instead').
 
   python3 cores/cpm/tools/gen_mono.py [--ref <TRX checkout, default: the tree this core is copied into>] [--check]
 
@@ -16,7 +16,7 @@ import argparse, filecmp, os, re, shutil, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CPM = os.path.normpath(os.path.join(HERE, ".."))
-SRC_COMMIT = "d2c1aff7f0815d44c026a1662b5990f0fb8c892c"
+SRC_COMMIT = "c3435dcf6cf15335e6434227eddf563c140d312a"   # tag v0.3.5
 
 # the host files cores/zx/mono/build_mono.tcl reads (its FROM list), taken from host/
 FILES = """app_i2c.v app_input.v av_rgb.v bling_io.v bling_keyboard.v bootrom_pkg.vhd c64_text.v c64u_keyboard.v cache_cfg_pkg.vhd cal_seq.v cart_fill.v case_leds.v
@@ -59,6 +59,24 @@ def edit_gideon(t):
     return new
 
 
+# v0.3.4 / v0.3.5 (T290 D2): host/pins.xdc configures the HOST from flash at SPIx2 / 33 MHz. Every large core of v0.3.5 (cores/*/mono/host/pins.xdc) keeps
+# the older x1 / CONFIGRATE 16 setting; this copy does the same.
+def edit_pins(t):
+    t = sub1(t, r"# Configuration from the SPI flash: dual output read .*?# (?=The host's identity goes into)",
+             "# Configuration from the SPI flash as Gideon's C64U bitstream (host/c64u.xdc):\n# x1, CCLK 33 MHz. ", "pins config comment")
+    t = sub1(t, r"set_property CONFIG_MODE SPIx2 \[current_design\]\nset_property BITSTREAM\.CONFIG\.SPI_BUSWIDTH 2 \[current_design\]\nset_property BITSTREAM\.CONFIG\.CONFIGRATE 33 \[current_design\]\n",
+             "set_property CONFIG_MODE SPIx1 [current_design]\nset_property BITSTREAM.CONFIG.CONFIGRATE 16 [current_design]\n", "pins config")
+    return t
+
+
+# v0.3.5 (T239.4.2 P3): host/top.v has the host's true random generator (trng.v, placed by trng.xdc), which no large core of v0.3.5 carries.
+# The copy leaves it out: trng_rdata reads 0 (ultimate_sys' default for a design without it).
+def edit_top(t):
+    t = sub1(t, r"    trng trng \(\.clk\(cpu_clk\), \.rst\(cpu_rst\), \.re\(trng_re\), \.addr\(trng_addr\), \.rdata\(trng_rdata\)\);\n",
+             "    assign trng_rdata = 8'h00;     // cores/cpm/tools/gen_mono.py: no TRNG in the large core (trng.v / trng.xdc are the host's)\n", "trng instance")
+    return t
+
+
 def edit_overlay(t):
     t = sub1(t, r'\$readmemh\("mem/ovl_font8\.mem", font8\)', '$readmemh("../cores/cpm/mono/host/mem/ovl_font8.mem", font8)', "font8 path")
     t = sub1(t, r'\$readmemh\("mem/ovl_font12\.mem", font12\)', '$readmemh("../cores/cpm/mono/host/mem/ovl_font12.mem", font12)', "font12 path")
@@ -68,7 +86,7 @@ def edit_overlay(t):
 def edit_tcl(t):
     t = sub1(t, r"\A.*?(?=set part xc7a50tfgg484-1)",
         "# CP/M Plus (cpm-chameleon64) as a LARGE core - one full bitstream of the XC7A50T, no partition (ADR-0065; cores/cpm/PLAN.md). Derived from cores/zx/mono/build_mono.tcl by\n"
-        "# cores/cpm/tools/gen_mono.py (flow of cores/zxnext/mono/build_mono.tcl): the host top (mono/host/top.v, the live host/ files of v0.3.0) and layer2_cpm (as the module \"layer2\"\n"
+        "# cores/cpm/tools/gen_mono.py (flow of cores/zxnext/mono/build_mono.tcl): the host top (mono/host/top.v, the live host/ files of v0.3.5) and layer2_cpm (as the module \"layer2\"\n"
         "# top.v instantiates) in ONE design: no HD.RECONFIGURABLE, no pblocks, no out-of-context checkpoints, no ICAP swap. Pins and timing constraints are the host's own (mono/host/*.xdc,\n"
         "# the A/V port's AVID pins are in host pins.xdc). The core's sources are core_sources.tcl. Nothing under host/ is edited: Vivado's working directory is host/ and this script is read from cores/cpm/mono/.\n"
         "#\n# Environment (all optional):\n#   TRX_BUILD     output directory under host/ (default build_mono)\n#   TRX_STOP      synth | place | route (default route = also writes the bitstream)\n"
@@ -105,20 +123,28 @@ def build(ref, out):
         shutil.rmtree(dst)
     os.makedirs(dst)
     for f in FILES:
-        shutil.copy(os.path.join(ref, "host", f), os.path.join(dst, f))
+        # T320 (MultiCore #392): host/bootrom_pkg.vhd is the HOST's boot ROM (it takes the fast-start marker FTST for a failed fast start and waits for
+        # JTAG: Core program = Flash hangs); a large core carries host/bootrom_core_pkg.vhd under the name bootrom_pkg.vhd (= v0.3.0's file, the VC-20's)
+        src = "bootrom_core_pkg.vhd" if f == "bootrom_pkg.vhd" else f
+        shutil.copy(os.path.join(ref, "host", src), os.path.join(dst, f))
     for d in DIRS:
         shutil.copytree(os.path.join(ref, "host", d), os.path.join(dst, d), ignore=shutil.ignore_patterns("*.diff"))
     wr(os.path.join(dst, "gideon_vhdl.tcl"), edit_gideon(rd(os.path.join(ref, "host/gideon_vhdl.tcl"))))
     wr(os.path.join(dst, "overlay.v"), edit_overlay(rd(os.path.join(ref, "host/overlay.v"))))
+    wr(os.path.join(dst, "top.v"), edit_top(rd(os.path.join(ref, "host/top.v"))))
+    wr(os.path.join(dst, "pins.xdc"), edit_pins(rd(os.path.join(ref, "host/pins.xdc"))))
     wr(os.path.join(out, "mono/build_mono.tcl"), edit_tcl(rd(os.path.join(ref, "cores/zx/mono/build_mono.tcl"))))
     wr(os.path.join(out, "mono/build.sh"), edit_sh(rd(os.path.join(ref, "cores/zx/mono/build.sh"))))
     os.chmod(os.path.join(out, "mono/build.sh"), 0o755)
     files = sorted(os.path.relpath(os.path.join(r, f), dst) for r, _, fs in os.walk(dst) for f in fs if f != "FROM")
-    frm = ("Copy of the host files cores/cpm/mono/build_mono.tcl reads, taken from host/ of TRX64U-MultiCore v0.3.0 at commit %s, made by cores/cpm/tools/gen_mono.py.\n"
+    frm = ("Copy of the host files cores/cpm/mono/build_mono.tcl reads, taken from host/ of TRX64U-MultiCore v0.3.5 at commit %s, made by cores/cpm/tools/gen_mono.py.\n"
            "'Copies instead' (Alex, T164 3a Q1): a change in host/ does not move this core's cache key or its build; a host fix reaches this core only by regenerating this folder\n"
            "from a newer tree on purpose (gen_mono.py --ref <tree>), then updating this line. The file list is the one of cores/zx/mono/host (the large core with the fewest edits);\n"
            "the files are host/'s own, NOT the zx copy's (which predates the rc3 host changes: T181 hotkeys, T283 D4 registered window buses, T265 AVID pins in pins.xdc, av_std in hdmi_out.v).\n"
-           "Edits to the copies: gideon_vhdl.tcl: the local VHDL names carry $hd/ (set by build_mono.tcl); overlay.v: the two $readmemh paths point into this folder (mem/).\n"
+           "Edits to the copies: gideon_vhdl.tcl: the local VHDL names carry $hd/ (set by build_mono.tcl); overlay.v: the two $readmemh paths point into this folder (mem/);\n"
+           "top.v: no TRNG instance (trng_rdata 0; trng.v / trng.xdc are the host's, T239.4.2 P3);\n"
+           "pins.xdc: flash configuration x1 / CONFIGRATE 16 as every large core of v0.3.5 (host/ has SPIx2 at 33 MHz since T290 D2, for the host only);\n"
+           "bootrom_pkg.vhd is host/bootrom_core_pkg.vhd (T320, MultiCore #392: the core's boot ROM; host/bootrom_pkg.vhd is the host's and hangs Core program = Flash).\n"
            "Everything else equals host/ byte for byte (no avid_pins.xdc: host/pins.xdc has the pins; no layer2_extra: no av_v60).\n\nFiles:\n" % SRC_COMMIT) + "\n".join(files) + "\n"
     wr(os.path.join(dst, "FROM"), frm)
     return files

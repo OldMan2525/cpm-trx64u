@@ -288,6 +288,26 @@ size = 0x4
     name = "reset"
     value = 0x00000000
 
+# 0B4: VSTD b0 V60 (reset 1): layer 2's idle raster at 60 Hz (501 x 263) or 50 Hz (504 x 312); the A/V port's standard follows it ("Video system", the app's op cpm.set_video)
+[[block]]
+name = "cpm_vstd"
+module = "cpm_regs"
+owner = "core"
+address = 0x101A00B4
+size = 0x4
+  [[block.property]]
+  name = "std"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+    [[block.property.field]]
+    name = "v60"
+    shift = 0
+    bits = 1
+    [[block.property.state]]
+    name = "reset"
+    value = 0x00000001
+
 # 0E0-0E7: the real-time clock the Z80 reads at ports $F0-$F8 (upstream's semantics). 0E0-0E6 the time in BCD (seconds, minutes, hours, day, month, year, weekday 0 = Sunday), rw shadow;
 # a write to rtc_commit (any value) hands the shadow to the clock at once: the Z80 then sees $F7 b7 = 1 and $F8 counts the seconds since that write (stops at 255)
 [[block]]

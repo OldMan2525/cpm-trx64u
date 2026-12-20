@@ -1,5 +1,5 @@
 #!/bin/bash
-# build_ownapp.sh <id> [checkout]: build a 0.3.0 LARGE core that has its own app (cores/<id>/app/sdk.toml) into a .cor that starts.
+# build_ownapp.sh <id> [checkout]: build a 0.3.x LARGE core (0.3.0 .. 0.3.5) that has its own app (cores/<id>/app/sdk.toml) into a .cor that starts.
 # build_core.sh packs the shared coreapp.bin, which has no code of such a core ("the code of the core ... is not in this application");
 # this runs build_core.sh, then links the core's own app from the SDK that build produced and repacks the .cor around the new bitstream.
 # The checkout defaults to ~/trx-<id> (one checkout per core: other sessions switch the branch of ~/TRX64U-MultiCore). No tmux needed.

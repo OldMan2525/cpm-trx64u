@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Applies the registration of the CP/M core (cores/cpm/app/REGISTRATION.md) to a TRX64U-MultiCore v0.3.0 checkout.
+"""Applies the registration of the CP/M core (cores/cpm/app/REGISTRATION.md) to a TRX64U-MultiCore v0.3.5 checkout (written for v0.3.0; every edit applies unchanged to v0.3.4 and v0.3.5).
 
   python3 cores/cpm/tools/register.py [--root <checkout>] [--no-logos]
 

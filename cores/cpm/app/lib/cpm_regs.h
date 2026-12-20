@@ -18,6 +18,7 @@
 #define CPM_SPEED        CPM_OFS(DRV_cpm_machine_speed_ADDR)               // b1:0 Z80 speed: 0 4.2 MHz, 1 8.4 MHz, 2 and 3 16.8 MHz
 #define CPM_SWIFT_EN     CPM_OFS(DRV_cpm_machine_swift_en_ADDR)            // b0 the SwiftLink engine is on (reset 1)
 #define CPM_SWIFT_BASE   CPM_OFS(DRV_cpm_machine_swift_base_ADDR)          // b1:0 the card's address: 0 $DE00 (IO1), 1 $DF00 (IO2), 2 $D700
+#define CPM_VSTD         CPM_OFS(DRV_cpm_vstd_std_ADDR)                   // b0 V60: the idle raster (A/V port standard) at 60 Hz (reset 1), 0 at 50 Hz
 #define CPM_FONT_CTRL    CPM_OFS(DRV_cpm_font_ctrl_ADDR)                  // b0 FONT_SEL: the text screen shows the user font RAM (reset 0 = built-in)
 #define CPM_FONT_DATA    CPM_OFS(DRV_cpm_font_font_data_ADDR)             // write: store at FONT_ADDR, pointer + 1; read: byte at FONT_ADDR, pointer + 1
 #define CPM_FONT_ADDR    CPM_OFS(DRV_cpm_font_font_addr_ADDR)             // 12 bit pointer (char * 16 + row), low byte first

@@ -14,8 +14,8 @@ Third-party sources are listed with the exact upstream commit in `cores/cpm/rtl/
 
 ## TRX64U-MultiCore host files (Alex / Jondalar)
 The files under `cores/cpm/mono/host/` are copies of the host shell of
-[TRX64U-MultiCore](https://github.com/jondalar/TRX64U-MultiCore) by Alex (Jondalar) at tag v0.3.0, commit
-`d2c1aff7` (see `cores/cpm/mono/host/FROM`, which also lists the two path edits). They stay under that project's licence,
+[TRX64U-MultiCore](https://github.com/jondalar/TRX64U-MultiCore) by Alex (Jondalar) at tag v0.3.5, commit
+`c3435dcf` (see `cores/cpm/mono/host/FROM`, which also lists the edits). They stay under that project's licence,
 with headers unchanged.
 
 ## This repository

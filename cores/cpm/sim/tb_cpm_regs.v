@@ -17,7 +17,8 @@ module tb_cpm_regs;
         .ctrl(ctrl), .opts(opts), .speed(speed), .swift_en(swift_en), .swift_base(swift_base), .status_in(2'b01), .frames(16'hBEEF), .rtc(rtc), .rtc_set(rtc_set),
         .fb_latest(8'h82), .fb_seq(8'h07), .fb_over(16'h0102), .fb_base(fb_base), .fb_stride(fb_stride), .stage_base(stage_base),
         .mnt(mnt), .sizes(sizes), .mb_pend(mb_pend), .mb_wr(mb_wr), .mb_unit(mb_unit), .mb_lba(mb_lba), .mb_seq(mb_seq), .mb_ack(mb_ack),
-        .sd_busy(1'b1), .st_reads(32'd11), .st_writes(32'd22), .st_last_cmd(8'd2));
+        .sd_busy(1'b1), .st_reads(32'd11), .st_writes(32'd22), .st_last_cmd(8'd2), .v60(v60));
+    wire v60;
     integer fails = 0;
     reg [7:0] q; reg ackd;
     task wr(input [16:0] a, input [7:0] d);
@@ -92,6 +93,10 @@ module tb_cpm_regs;
         wr(12'h010, 8'h10); ev_block = 1; @(posedge clk); #1 ev_block = 0; @(posedge clk); #1;
         if (!irq) begin fails = fails + 1; $display("FAIL: irq"); end
         wr(12'h014, 8'h10); @(posedge clk); #1; if (irq) begin fails = fails + 1; $display("FAIL: irq not cleared"); end
+        // VSTD (0B4): reset 1 (60 Hz raster), write 0 -> 50 Hz, back to 1
+        chk(12'h0B4, 8'h01, "VSTD reset"); if (!v60) begin fails = fails + 1; $display("FAIL: v60 reset"); end
+        wr(12'h0B4, 8'h00); chk(12'h0B4, 8'h00, "VSTD 0"); if (v60) begin fails = fails + 1; $display("FAIL: v60 0"); end
+        wr(12'h0B4, 8'hFF); chk(12'h0B4, 8'h01, "VSTD 1"); if (!v60) begin fails = fails + 1; $display("FAIL: v60 1"); end
         if (fails == 0) $display("TB_CPM_REGS PASS"); else $display("TB_CPM_REGS FAIL (%0d)", fails);
         $finish;
     end

@@ -3,7 +3,7 @@
 //   000-003 ID "CPM_"   004 CAPS 0xC0   005 CAPS2 0x02   006 CONTRACT 2   008-00B BUILD   00C FEATURES (b0: the size registers are in 512 byte sectors)
 //   010 IRQ_EN, 014 IRQ_CAUSE (W1C)   020-027 DDR_CAL
 //   0A0 CTRL (b0 reset hold, reset 1; b1 halt)   0A4 STATUS   0A8 OPTS (port $94)   0A9 SPEED   0AA SWIFT_EN   0AB SWIFT_BASE   0AC-0AD FRAMES
-//   0B0 FONT_CTRL (b0 FONT_SEL, reset 0)  0B1 FONT_DATA (W: store at FONT_ADDR, address + 1; R: byte at FONT_ADDR, address + 1)  0B2-0B3 FONT_ADDR (12 bit)
+//   0B4 VSTD (b0 V60: the idle raster at 60 Hz, reset 1; the app's "Video system")   0B0 FONT_CTRL (b0 FONT_SEL, reset 0)  0B1 FONT_DATA (W: store at FONT_ADDR, address + 1; R: byte at FONT_ADDR, address + 1)  0B2-0B3 FONT_ADDR (12 bit)
 //   0C0 FB_LATEST  0C1 FRAME_SEQ  0C2-0C3 FB_OVERRUNS  0C4 FB_BASE  0C8 FB_STRIDE   0D4 STAGE_BASE
 //   0E0-0E6 RTC_SEC..RTC_WDAY (BCD, weekday 0 = Sunday)  0E7 RTC_COMMIT (W: the time goes to the Z80's ports $F0-$F8)
 //   180+8u MOUNT (b0 present), 184+8u SIZE (sectors) for the units u = 0..3
@@ -34,6 +34,7 @@ module cpm_regs (
     output wire [1:0]   speed,
     output wire         swift_en,
     output wire [1:0]   swift_base,
+    output wire         v60,                    // VSTD b0: layer 2's idle raster at 60 Hz (cpu_clk; layer 2 synchronises it into sys_clk)
     output wire         font_sel,               // text80 shows the user font RAM
     output wire         font_we,                // write strobe of the user font RAM (cpu_clk), at font_addr
     output wire [11:0]  font_addr,
@@ -96,6 +97,7 @@ module cpm_regs (
     localparam [11:0] R_CPM_FONT_CTRL = 12'h0B0;
     localparam [11:0] R_CPM_FONT_FONT_DATA = 12'h0B1;
     localparam [11:0] R_CPM_FONT_FONT_ADDR = 12'h0B2;
+    localparam [11:0] R_CPM_VSTD_STD = 12'h0B4;
     localparam [11:0] R_CPM_RTC_RTC_SEC = 12'h0E0;
     localparam [11:0] R_CPM_RTC_RTC_MIN = 12'h0E1;
     localparam [11:0] R_CPM_RTC_RTC_HOUR = 12'h0E2;
@@ -131,6 +133,7 @@ module cpm_regs (
     reg         ack_pulse = 1'b0;
     reg [7:0]   irq_en = 8'd0, cause = 8'd0;
     reg         fsel_r = 1'b0;
+    reg         v60_r = 1'b1;
     reg [11:0]  faddr_r = 12'd0;
     reg [7:0]   fdin_r = 8'd0;
     reg         fwe_r = 1'b0;                   // a write of FONT_DATA, executed one clock later (the address then goes up)
@@ -148,6 +151,7 @@ module cpm_regs (
     assign px_we = we & ~win & (page == 4'h6);
     assign px_re = re & ~win & (page == 4'h6);
     assign font_sel = fsel_r;
+    assign v60 = v60_r;
     assign font_we = fwe_r;
     assign font_addr = faddr_r;
     assign font_din = fdin_r;
@@ -187,6 +191,7 @@ module cpm_regs (
             if (off == R_CPM_IRQ_IRQ_CAUSE) cause <= (cause & ~wdata) | ev;
             if (off == R_CPM_MACHINE_CTRL) ctrl_r <= wdata;
             if (off == R_CPM_FONT_CTRL) fsel_r <= wdata[0];
+            if (off == R_CPM_VSTD_STD) v60_r <= wdata[0];
             if (off == R_CPM_FONT_FONT_DATA) begin fdin_r <= wdata; fwe_r <= 1'b1; end
             if (off == R_CPM_FONT_FONT_ADDR) faddr_r[7:0] <= wdata;
             if (off == R_CPM_FONT_FONT_ADDR + 12'd1) faddr_r[11:8] <= wdata[3:0];
@@ -236,6 +241,7 @@ module cpm_regs (
                 R_CPM_DDR_CAL_DDR_CAL1 + 12'd2: q <= ddr_cal[55:48];
                 R_CPM_DDR_CAL_DDR_CAL1 + 12'd3: q <= ddr_cal[63:56];
                 R_CPM_FONT_CTRL: q <= {7'd0, fsel_r};
+                R_CPM_VSTD_STD: q <= {7'd0, v60_r};
                 R_CPM_FONT_FONT_DATA: q <= font_q;
                 R_CPM_FONT_FONT_ADDR: q <= faddr_r[7:0];
                 R_CPM_FONT_FONT_ADDR + 12'd1: q <= {4'd0, faddr_r[11:8]};

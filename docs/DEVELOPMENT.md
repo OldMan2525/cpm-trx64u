@@ -3,7 +3,7 @@
 Condensed from the plan and build-steps documents of the development repository.
 
 ## Architecture
-- Core id `cpm`, large (flat, `.cfw`) core on the TRX64U-MultiCore 0.3.0 host; descriptor `cores/cpm/mono/core.toml`.
+- Core id `cpm`, large (flat, `.cfw`) core on the TRX64U-MultiCore 0.3.5 host (0.3.0 up to v0.3.0); descriptor `cores/cpm/mono/core.toml`.
   The core app is the 0.3.0 kind: `cores/cpm/app/{desc.toml,gateware.toml,sdk.toml,lib/cpm.cc}`, linked from the SDK.
 - Machine on cpu_clk 100 MHz with clock enables (`cpm_clk.v`): T80 Z80 at 4.2 / 8.4 / 16.8 MHz (T80 -> T80 paths are
   4-clock multicycle paths, `cores/cpm/cpm_timing.tcl`), pixel 25.2 MHz, SN76489 3.58 MHz, 1 MHz timer.
@@ -22,7 +22,7 @@ Condensed from the plan and build-steps documents of the development repository.
 ## Build (on the VM)
 One checkout per core (other cores' work switches the branch of a shared checkout):
 ```
-git clone -q -b cpm-core <your TRX64U-MultiCore checkout or fork at v0.3.0> ~/trx-cpm   # or: git checkout -b cpm-core v0.3.0
+git clone -q -b cpm-core <your TRX64U-MultiCore checkout or fork at v0.3.5> ~/trx-cpm   # or: git checkout -b cpm-core v0.3.5
 rsync -a <this repository>/cores/cpm/ ~/trx-cpm/cores/cpm/
 cd ~/trx-cpm && python3 cores/cpm/tools/register.py && git add -A && git commit -m "cpm core"
 install -m 755 cores/cpm/tools/build_ownapp.sh ~/bin/ && build_ownapp.sh cpm ~/trx-cpm
@@ -65,3 +65,6 @@ end
 ## Open
 - Mouse ($DC-$DF from the host's mouse counters): built, not yet tested on the board (direction of Y unverified).
 - 1571/1581 on the IEC port (fast serial), disks C:/D: (needs the SDK to serve more than 2 sector units).
+- v0.3.5 (2026-12-20): moved to the 0.3.5 release (host shell copy regenerated: the core's boot ROM `bootrom_core_pkg.vhd`, x1 flash,
+  no TRNG); new "Video system" setting and an idle raster (501x263 / 504x312, register VSTD 0B4) so the A/V port and the menu run at
+  60 Hz; WNS +0.136 ns. Tested on the C64U: works, video as expected.

@@ -23,6 +23,7 @@ Read latency: `cw_rdata` is valid with `cw_ack`, one cpu_clk after `cw_re`.
 | 0x0AB | SETTINGS.SWIFT_BASE | 1 | RW | 0 | b1:0 card address: 0 $DE00 (IO1), 1 $DF00 (IO2), 2 $D700, 3 reserved |
 | 0x0AC-0x0AD | FRAMES | 2 | R | - | machine 70 Hz frame counter, low 16 bits (the `frames` input) |
 | 0x0B0 | FONT.CTRL | 1 | RW | 0x00 | b0 FONT_SEL: 0 the text screen uses the built-in font (reset, the default), 1 the user font RAM |
+| 0x0B4 | VSTD.STD | 1 | RW | 0x01 | b0 V60: layer 2's idle raster at 60 Hz, 501 x 263 (reset), 0: 50 Hz, 504 x 312; the A/V port's standard follows it ("Video system") |
 | 0x0B1 | FONT.FONT_DATA | 1 | RW | - | write: store the byte at FONT_ADDR in the user font RAM, then FONT_ADDR + 1; read: the byte at FONT_ADDR, then FONT_ADDR + 1 (wraps at 4096) |
 | 0x0B2-0x0B3 | FONT.FONT_ADDR | 2 | RW | 0 | 12 bit pointer (b3:0 of 0x0B3 and 0x0B2), character * 16 + row; low byte first |
 | 0x0C0 | VIDEO.FB_LATEST | 1 | R | 0 | b7 valid, b1:0 buffer of the newest complete frame |

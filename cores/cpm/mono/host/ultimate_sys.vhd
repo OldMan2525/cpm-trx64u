@@ -222,6 +222,11 @@ port (
     esp_addr        : out std_logic_vector(3 downto 0);
     esp_wdata       : out std_logic_vector(7 downto 0);
     esp_rdata       : in  std_logic_vector(7 downto 0) := X"00";
+    -- T239.4.2 P3: the true random generator 0x10060920-2F (trng.v in top.v), read only; read data the clock after trng_re.
+    -- A design without it leaves trng_rdata at 0: the ID byte reads 0 there.
+    trng_re         : out std_logic;
+    trng_addr       : out std_logic_vector(3 downto 0);
+    trng_rdata      : in  std_logic_vector(7 downto 0) := X"00";
 
     -- overlay 0x10140000-0x10147FFF (overlay.v): registers, screen and colour
     -- RAM, HDMI palette; read data one clock after the address
@@ -444,7 +449,8 @@ architecture rtl of ultimate_sys is
     signal c64_reset_n  : std_logic;
 
     type t_region is (r_none, r_itu, r_iec, r_drive, r_page, r_dma, r_u2p, r_mig, r_ovl, r_eth, r_udp, r_wifi,
-                      r_sd, r_flash, r_gcr, r_bl, r_i2c, r_esp, r_usb, r_cw, r_sidcv, r_uci, r_rom, r_pal, r_icap);
+                      r_sd, r_flash, r_gcr, r_bl, r_i2c, r_esp, r_usb, r_cw, r_sidcv, r_uci, r_rom, r_pal, r_icap,
+                      r_trng);
     signal region       : t_region;
     signal region_r     : t_region := r_none;
     -- T79.1 (contract 2b, decoupling): a request into the swappable core that gets no ack (a grey box,
@@ -949,6 +955,8 @@ begin
             region <= r_wifi;
         elsif a(23 downto 4) = X"06091" then                -- 0x060910-0x06091F: ESP32 boot control (esp_ctl.v)
             region <= r_esp;
+        elsif a(23 downto 4) = X"06092" then                -- 0x060920-0x06092F: true random generator (trng.v)
+            region <= r_trng;
         elsif a(23 downto 12) = X"080" then                 -- 0x080000-0x080FFF
             region <= r_usb;
         elsif a(23 downto 8) = X"1000" then
@@ -1035,6 +1043,8 @@ begin
     esp_re    <= io_req.read when region = r_esp else '0';
     esp_addr  <= std_logic_vector(io_req.address(3 downto 0));
     esp_wdata <= io_req.data;
+    trng_re   <= io_req.read when region = r_trng else '0';
+    trng_addr <= std_logic_vector(io_req.address(3 downto 0));
     ovl_addr  <= std_logic_vector(io_req.address(14 downto 0));
     ovl_wdata <= io_req.data;
     pal_we    <= '1' when dc_busy = '1' and pal_sw(1 downto 0) /= "11" else
@@ -1498,7 +1508,7 @@ begin
     app_decouple <= app_dc_req;
     app_port_release <= app_prel_req;
 
-    process(region_r, offset_r, page_data, ovl_rdata, ddr_ready, dma_stub, dma_rdata_r, bl_rdata, i2c_rdata, esp_rdata, cw_rdata,
+    process(region_r, offset_r, page_data, ovl_rdata, ddr_ready, dma_stub, dma_rdata_r, bl_rdata, i2c_rdata, esp_rdata, trng_rdata, cw_rdata,
             icap_en, icap_cnt, app_dc_req, app_prel_req, core_decouple)
     begin
         fixed_data <= X"00";
@@ -1543,6 +1553,8 @@ begin
             fixed_data <= i2c_rdata;
         when r_esp =>
             fixed_data <= esp_rdata;
+        when r_trng =>
+            fixed_data <= trng_rdata;
         when others => null;
         end case;
     end process;

@@ -300,6 +300,7 @@ module layer2_cpm #(
     wire [55:0] rtc;                     // cpm_regs -> cpm_machine, both cpu_clk: no crossing
     wire        rtc_set;
     wire        font_sel, font_we;                // cpm_regs -> text80's user font RAM (inside cpm_machine), both cpu_clk
+    wire        v60_c;                            // cpm_regs VSTD b0 (cpu_clk) -> the idle raster (sys_clk)
     wire [11:0] font_addr;
     wire  [7:0] font_din, font_q;
     wire        ms_strobe;
@@ -347,7 +348,7 @@ module layer2_cpm #(
     cpm_regs regs (.clk(cpu_clk), .we(cw_we), .re(cw_re), .addr(cw_addr), .wdata(cw_wdata), .rdata(cw_rdata), .ack(cw_ack), .irq(cw_irq),
         .build(usr_access), .ddr_cal(ddr_cal), .px_we(px_we), .px_re(px_re), .px_rdata(px_rdata),
         .ev_vsync(px_ev_vsync), .ev_flip(px_ev_flip), .ev_frame(pw_frame_tgl ^ pw_tgl_q), .ev_block(mb_pend & ~mbp_q),
-        .font_sel(font_sel), .font_we(font_we), .font_addr(font_addr), .font_din(font_din), .font_q(font_q),
+        .v60(v60_c), .font_sel(font_sel), .font_we(font_we), .font_addr(font_addr), .font_din(font_din), .font_q(font_q),
         .ctrl(ctrl), .opts(opts), .speed(speed), .swift_en(swift_en), .swift_base(swift_base), .status_in({halted_c, mrst}), .frames(frames), .rtc(rtc), .rtc_set(rtc_set),
         .fb_latest(fb_latest), .fb_seq(fb_seq), .fb_over(fb_over), .fb_base(fb_base), .fb_stride(fb_stride), .stage_base(stage_base),
         .mnt(mnt), .sizes(sizes), .mb_pend(mb_pend), .mb_wr(mb_wr), .mb_unit(mb_unit), .mb_lba(mb_lba), .mb_seq(mb_seq), .mb_ack(mb_ack),
@@ -405,9 +406,26 @@ module layer2_cpm #(
     assign c64_leds = {4'b0000, run_s[1]};
     assign drive_leds_n = {2'b11, ~act_s[1]};                 // bit 0: disk activity
 
+    // The idle raster the host's A/V port (av_rgb) and its scaler lock to, never stopped, colour 0 (zxn_core.v's dummy raster). av_rgb runs the A/V port
+    // at 60 Hz only when this raster has fewer than 288 lines (T259 D38; a constant pix_y 0 leaves it at its 312-line start value: 50 Hz, menu cut, C64U test
+    // 2026-12-19). One dot = 4 sys_clk; 60 Hz: 501 x 263 (2004 x 263 sys_clk = 59.82 Hz), 50 Hz: 504 x 312 (2016 x 312 = 50.12 Hz); 10 bit counters.
+    // The bit is the app's own register VSTD (0B4 b0, "Video system"), not vmode_sys (rix-multicore-management notes/large-core-60hz-menu-recipe.md).
+    (* ASYNC_REG = "TRUE" *) reg [1:0] v60_s = 2'b11;
+    reg [1:0] r_ph = 2'd0;
+    reg [9:0] r_dx = 10'd0, r_dy = 10'd0;
+    always @(posedge sys_clk) begin
+        v60_s <= {v60_s[0], v60_c};
+        r_ph <= r_ph + 2'd1;
+        if (r_ph == 2'd3) begin
+            if (r_dx == (v60_s[1] ? 10'd500 : 10'd503)) begin
+                r_dx <= 10'd0;
+                r_dy <= (r_dy >= (v60_s[1] ? 10'd262 : 10'd311)) ? 10'd0 : r_dy + 10'd1;
+            end else r_dx <= r_dx + 10'd1;
+        end
+    end
     assign pix_color = 4'd0;
-    assign pix_x = 10'd0;
-    assign pix_y = 9'd0;
+    assign pix_x = r_dx;
+    assign pix_y = r_dy[8:0];
     assign dma_done_tgl = 1'b0;
     assign dma_rdata_q = 8'd0;
     assign ram_rdata = 8'd0;

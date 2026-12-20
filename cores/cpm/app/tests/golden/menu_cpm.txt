@@ -25,6 +25,7 @@ area F5 CPM
     setting CPU speed = 4.2 MHz | 8.4 MHz | 16.8 MHz (default 4.2 MHz, live)
     setting SwiftLink = Off | $DE00 | $DF00 | $D700 (default $DE00, live)
     setting Font = Standard | Wyse-60 (default Standard, live)
+    setting Video system = NTSC 60 Hz | PAL 50 Hz (default NTSC 60 Hz, live)
   tab 2 Input
     setting Joystick keys = Cursor ^E^X^S^D | Numbers 8 2 4 6 | I J K L | Off (default Cursor ^E^X^S^D, live)
     setting Joystick fire = Space | Return (default Space, live)
@@ -33,6 +34,8 @@ area F8 System (shifted)
     heading Actions
     fixed Restart core
     fixed Return to host menu
+    fixed Power cycle
+    fixed Power off
     heading Network
     fixed WiFi
     heading Support

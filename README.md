@@ -6,7 +6,7 @@ It is a port of [cpm-chameleon64](https://github.com/omnicron-c64/cpm-chameleon6
 [TRX64U-MultiCore](https://github.com/jondalar/TRX64U-MultiCore) host. It is a large (flat, `.cfw`) core: host and core
 are one bitstream. Credits: [CREDITS.md](CREDITS.md).
 
-Status: experimental, core id `cpm`. On a C64 Ultimate with the 0.3.0 host, CP/M 3 boots the upstream v0.7 system
+Status: experimental, core id `cpm`. On a C64 Ultimate with the 0.3.5 host, CP/M 3 boots the upstream v0.7 system
 disk unchanged; disks A: and B:, DATE/TIME from the C64U clock, and a Wyse-60 in native mode at 38400 baud on a physical
 SwiftLink-232 work (WordStar 4 at 80x24 and 132x42); the µPD7220 graphics (NOEL, GSXDEMO) and the optional Wyse-60 font
 work. The mouse works (tested with DR Draw). Not yet: 1571/1581 drives on the IEC port, disks C: and D:.
@@ -26,7 +26,8 @@ The CP/M system disk is not included here. Download `CPM3A.IMG` (8 MB) from the 
    from the image size (Kaypro, C128 CP/M `.d64/.d71/.d81`, Apple `.dsk/.po`, ...); `SETFMT` overrides it.
    A blank 8 MB data disk in the native format can be made with cpmtools (`diskdef` in `docs/DEVELOPMENT.md`).
 4. **Menu settings:** colour (white, green, amber), terminal (ADM-31 or Kaypro), characters 80-FF (Kaypro graphics or
-   Latin-1), joystick keys, CPU speed, SwiftLink address, font (Standard or Wyse-60, see below).
+   Latin-1), joystick keys, CPU speed, SwiftLink address, font (Standard or Wyse-60, see below), video system
+   (NTSC 60 Hz or PAL 50 Hz: the HDMI picture and the A/V port).
 5. **SwiftLink-232** (set the address in the menu: $DE00, $DF00 or $D700; default $DE00). The BIOS device is `SIO`:
    - `DEVICE SIO[7200]` gives **38400** baud (CP/M 3 has no 38400 code: its 7200 code is mapped to 38400),
      `DEVICE SIO[19200]` gives 19200, the other CP/M rates as they are;
@@ -63,7 +64,7 @@ file yourself from your own copy, once.
    checks it by reading it back, and switches; **Font: Standard** switches back.
 
 ## Build
-This repository is an overlay of a TRX64U-MultiCore **v0.3.0** tree (`cores/cpm/...`). Copy it over a checkout of that
+This repository is an overlay of a TRX64U-MultiCore **v0.3.5** tree (`cores/cpm/...`). Copy it over a checkout of that
 tag on a new branch, register the core (`python3 cores/cpm/tools/register.py`), commit, and build. `build_core.sh`
 packs the shared app, which has no code of this core: use `cores/cpm/tools/build_ownapp.sh cpm <checkout>` instead
 (build, link the core's own app with `tools/sdk_core_app.sh`, pack with `tools/pack_large_cor.sh`; Vivado 2024.1, about
@@ -77,6 +78,7 @@ A release `vX.Y.Z` is built and tested against TRX64U-MultiCore host `X.Y.Z` and
 | v0.3.0-rc3 | 0.3.0-rc3 |
 | v0.3.0-rc3b | 0.3.0-rc3 (adds graphics, mouse, Wyse-60 font option) |
 | v0.3.0 | 0.3.0 (same features as rc3b, built on the 0.3.0 release) |
+| v0.3.5 | 0.3.5 (Video system setting; A/V port at 60 Hz; host shell copy from 0.3.5) |
 
 ## Licence
 GPL-3.0, see [LICENSE](LICENSE); bundled parts keep their own notices (`cores/cpm/rtl/NOTICE`).

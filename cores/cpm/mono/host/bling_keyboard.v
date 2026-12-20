@@ -1,6 +1,7 @@
 // C64U keyboard: the keyboard's own controller (Bling board, behind J8)
 // sends key events on BLING_KEYB, a UART line at 250 kbaud, 8N1, idle high.
-// Worked out with the edge recorder in top.v (tools/bling_uart.py):
+// Worked out with the BLING_KEYB edge recorder (tools/bling_uart.py; since T290 5.13 only in the
+// large cores' copies of the host top, cores/<id>/mono):
 //   0x00-0x3F  key down, code = column * 8 + row of a matrix that is the
 //              C64's (column = CIA 1 port A bit, row = port B bit) with
 //              columns 0 and 7 swapped and rows 3 and 7 swapped: A = 0x0A

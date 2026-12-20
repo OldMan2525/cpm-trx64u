@@ -13,6 +13,7 @@
 #include "romfind.h"
 #include "corefolder.h"
 #include "settings.h"
+#include "picture.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -25,6 +26,7 @@ static const char *const fire_names[]   = { "Space", "Return" };
 static const char *const speed_names[]  = { "4.2 MHz", "8.4 MHz", "16.8 MHz" };
 static const char *const font_names[]   = { "Standard", "Wyse-60" };
 static const char *const swift_names[]  = { "Off", "$DE00", "$DF00", "$D700" };
+static const char *const video_names[]  = { "NTSC 60 Hz", "PAL 50 Hz" };
 
 // The SwiftLink card: value 0 switches the engine off, 1..3 switch it on at $DE00 (IO1), $DF00 (IO2) or $D700 (SWIFT_BASE 0..2)
 static int op_swift(CoreCtx *c, const OpArgs &a, OpOut &)
@@ -109,6 +111,16 @@ static int op_font(CoreCtx *c, const OpArgs &a, OpOut &o)
     return OPE_OK;
 }
 static const ArgSpec font_arg[] = { ARG_INT("value", 0, 1) };
+
+// Video system: the HDMI picture's family (picture_set_system; no C64_VIDEOFORMAT write, which would move sys_clk, the HDMI synthesizer's reference) and
+// layer 2's idle raster (VSTD), which the A/V port follows
+static int op_video(CoreCtx *c, const OpArgs &a, OpOut &)
+{
+    picture_set_system(c, a.i(0) ? VID_SYS_PAL50 : VID_SYS_NTSC60);
+    c->io->wr(CPM_VSTD, a.i(0) ? 0 : 1);                       // layer 2's idle raster: the A/V port's 50 / 60 Hz
+    return OPE_OK;
+}
+static const ArgSpec video_arg[] = { ARG_INT("value", 0, 1) };
 // the [[rom]] put at the start: the bytes are already read by the base; a bad file is only told
 static int op_put_font(CoreCtx *c, const OpArgs &a, OpOut &)
 {
@@ -131,7 +143,7 @@ static const RegBind b_colour = { CPM_OPTS, 1, 3, 0 }, b_chars = { CPM_OPTS, 6, 
 static const RegBind b_speed = { CPM_SPEED, 0, 3, 0 };
 
 // every bit of the port $94 and the speed are read live by the gateware (cpm_machine.v), the SwiftLink engine re-programs the card when the base changes: all rows are live
-static const Setting settings[8] = {
+static const Setting settings[9] = {
     { "Screen colour", colour_names, 3, 0, WHEN_LIVE, 0, &b_colour, 0, 0, 0, 0, "Colour" },
     { "Chars 80-FF",   chars_names,  2, 0, WHEN_LIVE, 0, &b_chars },
     { "Terminal",      term_names,   2, 0, WHEN_LIVE, 0, &b_term },
@@ -140,6 +152,7 @@ static const Setting settings[8] = {
     { "CPU speed",     speed_names,  3, 0, WHEN_LIVE, 0, &b_speed },
     { "SwiftLink",     swift_names,  4, 1, WHEN_LIVE, "cpm.set_swift" },
     { "Font",          font_names,   2, 0, WHEN_LIVE, "cpm.set_font" },
+    { "Video system",  video_names,  2, 0, WHEN_LIVE, "cpm.set_video" },   // the HDMI picture's 50 / 60 Hz family (desc.toml)
 };
 
 // ---- real-time clock ---------------------------------------------------------------------------------------------------------
@@ -273,6 +286,7 @@ static void cpm_register(OpRegistry &r)
     r.contributor("cpm");
     r.add_op("cpm.set_swift", swift_arg, 1, op_swift);
     r.add_op("cpm.set_font", font_arg, 1, op_font);
+    r.add_op("cpm.set_video", video_arg, 1, op_video);
     r.add_op("cpm.put_font", rom_arg, 1, op_put_font);
     r.add_op("cpm.mount_reset", mount_args, 1, op_mount_reset);
     r.add_op("cpm.service", 0, 0, op_service);
@@ -294,7 +308,7 @@ const CoreDesc cpm_desc = {
     "CP/M Plus Settings",
     1,
     roms, 1,
-    settings, 8,
+    settings, 9,
     tasks, 3,
     filetypes, 7,
     media, 2,

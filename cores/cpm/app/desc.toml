@@ -106,6 +106,15 @@ values = ["Standard", "Wyse-60"]
 default = 0
 apply = "cpm.set_font"
 
+# The HDMI picture's 50 / 60 Hz family (rix-multicore-management notes/large-core-60hz-menu-recipe.md, the app half): picture_set_system only, no C64_VIDEOFORMAT
+# (sys_clk stays as it is, HDMI 60 Hz is a true 59.8 Hz), plus VSTD b0: layer 2's idle raster (501 x 263 / 504 x 312), which the A/V port follows.
+# Appended last so the stored values of the settings above keep their meaning.
+[[core_setting]]
+key = "Video system"
+values = ["NTSC 60 Hz", "PAL 50 Hz"]
+default = 0
+apply = "cpm.set_video"
+
 [[task]]
 label = "Reset"
 op = "machine.cold_reset"
