@@ -1,7 +1,8 @@
 core CPM_ CP/M Plus
 area F1 Home
   tab 1 Home
-    task Reset (closes the menu)
+    fixed Reset
+    fixed Restart Core
     media Disk A:
     media Disk B:
     fixed Save as config...
@@ -32,7 +33,6 @@ area F5 CPM
 area F8 System (shifted)
   tab 1 System
     heading Actions
-    fixed Restart core
     fixed Return to host menu
     fixed Power cycle
     fixed Power off

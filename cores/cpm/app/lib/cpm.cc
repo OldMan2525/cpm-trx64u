@@ -251,7 +251,6 @@ static const OpBind mnt_reset[] = { B_FILE("path") };
 static const OpBind mnt_a[] = { B_FILE("path"), B_INT("unit", 0) }, mnt_b[] = { B_FILE("path"), B_INT("unit", 1) };
 
 static const Task tasks[] = {
-    { "Reset",         "machine.cold_reset", 0,     0, true },
     { "Eject Disk A:", "sectors.eject",      unit0, 1, false },
     { "Eject Disk B:", "sectors.eject",      unit1, 1, false },
 };
@@ -309,7 +308,7 @@ const CoreDesc cpm_desc = {
     1,
     roms, 1,
     settings, 9,
-    tasks, 3,
+    tasks, 2,
     filetypes, 7,
     media, 2,
     // 640 x 400 at scale 2 is 1280 x 800, centred on 1920 x 1080: x0 320, y0 140; four buffers 1 MiB apart in the DDR2 window

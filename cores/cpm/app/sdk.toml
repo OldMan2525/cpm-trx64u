@@ -1,4 +1,4 @@
-# TOML B of the CP/M Plus core's app (the layout of cores/zxnext/app/sdk.toml, TRX64U-MultiCore v0.3.0; checked against v0.3.5): what its own app is linked from. The app is built from the SDK package alone (tools/sdk_core_app.sh,
+# TOML B of the CP/M Plus core's app (the layout of cores/zxnext/app/sdk.toml, TRX64U-MultiCore v0.3.0; moved to v0.3.10 and SDK 0.9.0): what its own app is linked from. The app is built from the SDK package alone (tools/sdk_core_app.sh,
 # ci/trxapps.sh); nothing else is in its link: the base's archives, the sources the base compiles for the core, the libraries named below and the blocks its TOML A names. The base's own tools read the same file:
 # tools/app_build.py (the link), tools/libtab.py (the library table), tools/cor_pack.py --sizes (the heap figures) and tools/core_toml.py (the switch desc_record).
 [app]
@@ -12,7 +12,7 @@ desc = "cpm_desc"
 # of iec_status is named, and none of the cartridge page, the ring, the DMA window or cmd_if.
 toml_a = "gateware.toml"
 base_toml_a = "host.toml"
-base_blocks = ["cart_regs", "icap_id", "icap_data", "icap_enable", "icap_count", "partition", "audio_master"]
+base_blocks = ["cart_regs", "icap_id", "icap_data", "icap_enable", "icap_count", "audio_master"]
 
 # The core's own code: its descriptor and hooks (init, release, the operations of register_ops, the disks served through the sector mailbox, the SwiftLink setting). Its files are in cores/cpm/app/lib;
 # hk_defaults.h is a copy of the shared app's (every core holds its own copy).

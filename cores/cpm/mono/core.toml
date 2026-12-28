@@ -3,12 +3,11 @@
 # no DFX lane; cores/cpm/mono/build_mono.tcl. The console can go to a physical SwiftLink on the expansion port (SLOT_* contract ports).
 id           = "cpm"
 name         = "CP/M Plus"
-version = "0.3.5"
-contract     = 2
+version      = "0.3.10"         # the host release it is built on
 app          = "blueprint"     # the core's own app is linked from cores/cpm/app/sdk.toml (step 6 of PLAN.md), not Gideon's base
 order        = 25              # provisional, after Defender (24)
 delivery     = "cfw"           # a LARGE core
-experimental = true            # scaffold; built and benched step by step, no board test yet
+experimental = true            # community port: never on a release set until Alex says so
 mono_env     = ["TRX_FEATURES=jtag"]   # the host features are the DFX build's (jtag on, UCI and UDP streams off), as the ZX and ZX Next cores
 sources      = ["cores/cpm", ":(exclude)cores/cpm/sim", ":(exclude)cores/cpm/tools", ":(exclude)cores/cpm/PLAN.md", ":(exclude)cores/cpm/VM_STEPS.md"]
                                # rtl/src is the pristine upstream (sha256 in rtl/SHA256SUMS.pristine) but it IS read by the build (core_sources.tcl): it stays a source

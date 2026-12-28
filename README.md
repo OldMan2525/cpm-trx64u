@@ -6,7 +6,7 @@ It is a port of [cpm-chameleon64](https://github.com/omnicron-c64/cpm-chameleon6
 [TRX64U-MultiCore](https://github.com/jondalar/TRX64U-MultiCore) host. It is a large (flat, `.cfw`) core: host and core
 are one bitstream. Credits: [CREDITS.md](CREDITS.md).
 
-Status: experimental, core id `cpm`. On a C64 Ultimate with the 0.3.5 host, CP/M 3 boots the upstream v0.7 system
+Status: experimental, core id `cpm`. On a C64 Ultimate with the 0.3.10 host, CP/M 3 boots the upstream v0.7 system
 disk unchanged; disks A: and B:, DATE/TIME from the C64U clock, and a Wyse-60 in native mode at 38400 baud on a physical
 SwiftLink-232 work (WordStar 4 at 80x24 and 132x42); the µPD7220 graphics (NOEL, GSXDEMO) and the optional Wyse-60 font
 work. The mouse works (tested with DR Draw). Not yet: 1571/1581 drives on the IEC port, disks C: and D:.
@@ -64,7 +64,7 @@ file yourself from your own copy, once.
    checks it by reading it back, and switches; **Font: Standard** switches back.
 
 ## Build
-This repository is an overlay of a TRX64U-MultiCore **v0.3.5** tree (`cores/cpm/...`). Copy it over a checkout of that
+This repository is an overlay of a TRX64U-MultiCore **v0.3.10** tree (`cores/cpm/...`). Copy it over a checkout of that
 tag on a new branch, register the core (`python3 cores/cpm/tools/register.py`), commit, and build. `build_core.sh`
 packs the shared app, which has no code of this core: use `cores/cpm/tools/build_ownapp.sh cpm <checkout>` instead
 (build, link the core's own app with `tools/sdk_core_app.sh`, pack with `tools/pack_large_cor.sh`; Vivado 2024.1, about
@@ -79,6 +79,7 @@ A release `vX.Y.Z` is built and tested against TRX64U-MultiCore host `X.Y.Z` and
 | v0.3.0-rc3b | 0.3.0-rc3 (adds graphics, mouse, Wyse-60 font option) |
 | v0.3.0 | 0.3.0 (same features as rc3b, built on the 0.3.0 release) |
 | v0.3.5 | 0.3.5 (Video system setting; A/V port at 60 Hz; host shell copy from 0.3.5) |
+| v0.3.10 | 0.3.10 (app from SDK 0.9.0; Reset and Restart Core first in F1; host shell copy still from 0.3.5) |
 
 ## Licence
 GPL-3.0, see [LICENSE](LICENSE); bundled parts keep their own notices (`cores/cpm/rtl/NOTICE`).

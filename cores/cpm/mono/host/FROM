@@ -1,6 +1,6 @@
 Copy of the host files cores/cpm/mono/build_mono.tcl reads, taken from host/ of TRX64U-MultiCore v0.3.5 at commit c3435dcf6cf15335e6434227eddf563c140d312a, made by cores/cpm/tools/gen_mono.py.
 'Copies instead' (Alex, T164 3a Q1): a change in host/ does not move this core's cache key or its build; a host fix reaches this core only by regenerating this folder
-from a newer tree on purpose (gen_mono.py --ref <tree>), then updating this line. The file list is the one of cores/zx/mono/host (the large core with the fewest edits);
+from a newer tag on purpose (gen_mono.py SRC_COMMIT; its header says why v0.3.5 stays the source on host 0.3.8), then updating this line. The file list is the one of cores/zx/mono/host (the large core with the fewest edits);
 the files are host/'s own, NOT the zx copy's (which predates the rc3 host changes: T181 hotkeys, T283 D4 registered window buses, T265 AVID pins in pins.xdc, av_std in hdmi_out.v).
 Edits to the copies: gideon_vhdl.tcl: the local VHDL names carry $hd/ (set by build_mono.tcl); overlay.v: the two $readmemh paths point into this folder (mem/);
 top.v: no TRNG instance (trng_rdata 0; trng.v / trng.xdc are the host's, T239.4.2 P3);

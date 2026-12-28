@@ -16,4 +16,4 @@ RARGS="$T/bundles/desc_own.bin" cpmapp run cpm_desc test_desc.cc $CPMD
 cpmapp run cpm_hotkeys test_hotkeys.cc $CPMD
 cpmapp run cpm_keywalk test_keywalk.cc $CPMM instfiles.cc instcore.cc $CPMD
 cpmapp run cpm_uicover test_uicover.cc uiapp.cc $CPMM $SVC $CPMD
-RARGS="$BUN/app" cpmapp run cpm_descgen test_descgen.cc compiled_table.cc libfiles.cc libmenu.cc bundle.cc mediumwait.cc libload.cc libscan.cc instfiles.cc instcore.cc start.cc handover.cc menuctl.cc picklist.cc filemgr.cc menukeytab.cc menuflows.cc menuvlist.cc lineedit.cc menutree.cc freeze.cc $CPMD
+RARGS="$BUN/app" cpmapp run cpm_descgen test_descgen.cc compiled_table.cc libfiles.cc libmenu.cc bundle.cc mediumwait.cc libload.cc screensvc.cc libscan.cc instfiles.cc instcore.cc start.cc handover.cc menuctl.cc picklist.cc filemgr.cc menukeytab.cc menuflows.cc menuvlist.cc lineedit.cc menutree.cc freeze.cc $CPMD

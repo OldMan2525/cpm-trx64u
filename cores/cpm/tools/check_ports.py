@@ -4,13 +4,14 @@
   python3 cores/cpm/tools/check_ports.py [--ref <TRX checkout, default: the tree this core is copied into>]
 
   1. the module header's ports (direction, signedness, width, name) equal contract/layer2_ports.txt of the reference tree, line for line
-     (the reading is tools/contract_ports.py's own ports());
+     (the reading is tools/contract_ports.py's own ports()). Both come out of the git tag v0.3.5, the host copy's source: 0.3.10 has no contract/ and no contract_ports.py;
   2. every output port is driven exactly once: one `assign <name>` (whole or bit/part select counted per statement) or one instance connection `.x(<name>)`;
      an output driven twice, or never, fails.
 """
-import argparse, importlib.util, os, re, sys
+import argparse, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+TAG_COMMIT = "c3435dcf6cf15335e6434227eddf563c140d312a"   # tag v0.3.5 (tools/gen_mono.py SRC_COMMIT)
 L2 = os.path.normpath(os.path.join(HERE, "..", "layer2_cpm.v"))
 
 
@@ -18,11 +19,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ref", default=os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")))
     a = ap.parse_args()
-    spec = importlib.util.spec_from_file_location("contract_ports", os.path.join(a.ref, "tools/contract_ports.py"))
-    cp = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(cp)
-    got = cp.ports(L2)
-    want = sorted(l.rstrip("\n") for l in open(os.path.join(a.ref, "contract/layer2_ports.txt")) if l.strip() and not l.startswith("#"))
+
+    def show(path):
+        r = subprocess.run(["git", "-C", a.ref, "show", TAG_COMMIT + ":" + path], capture_output=True, text=True)
+        if r.returncode:
+            sys.exit("check_ports: no v0.3.5:%s in %s (git fetch --no-tags <TRX64U-MultiCore> tag v0.3.5)" % (path, a.ref))
+        return r.stdout
+    cp = {"__name__": "contract_ports", "__file__": os.path.join(a.ref, "tools/contract_ports.py")}
+    exec(compile(show("tools/contract_ports.py"), "contract_ports.py", "exec"), cp)
+    got = cp["ports"](L2)
+    want = sorted(l for l in show("contract/layer2_ports.txt").split("\n") if l.strip() and not l.startswith("#"))
     bad = []
     norm = lambda l: re.sub(r"\s+", " ", l.strip())
     g, w = {norm(x) for x in got}, {norm(x) for x in want}

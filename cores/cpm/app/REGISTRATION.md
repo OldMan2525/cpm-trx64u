@@ -1,4 +1,13 @@
-# Registration of the CP/M app outside cores/cpm (verified in a scratch tree of v0.3.0 + cores/cpm; nothing here is applied in the repository)
+# Registration on MultiCore 0.3.10 (current)
+
+`python3 cores/cpm/tools/register.py` (from the root of a v0.3.10 tree with cores/cpm in place) makes two edits, a second run changes nothing: `tools/check_core_id.py` PAIRS (the id of the register block
+against the app's) and `host/layers.txt`, section ignore: (`cores/cpm`; ci/layers_check.sh wants every file of cores/ in one section).
+0.3.10 has only diag and the DDT demo in its tree, so lines 2 to 4 of the 0.3.0 list below (logos, rtl_check case, release notes) have no neighbours to stand beside and are not applied.
+
+Known: `tools/toml_a_list.py check cpm` (and with it `core_move.py gates cpm`) is RED on 0x181-0x183, 0x189-0x18B, 0x191-0x193, 0x199-0x19B, on 0.3.5 as on 0.3.10. cpm_regs.v takes the
+range 0x180-0x19F and then answers only byte 0 of each SD.MOUNT word; the list compare reads the range alone. `tools/rtl_check.py`, which follows the logic, agrees with the TOML A (14 blocks, 46 properties).
+
+# History: registration of the CP/M app outside cores/cpm (verified in a scratch tree of v0.3.0 + cores/cpm; nothing here is applied in the repository)
 
 All paths are in the 0.3.0 tree. Commands run from its root.
 
