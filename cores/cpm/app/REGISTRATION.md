@@ -1,6 +1,6 @@
-# Registration on MultiCore 0.3.10 (current)
+# Registration on MultiCore 0.4.0 (current; the same edits as on 0.3.10)
 
-`python3 cores/cpm/tools/register.py` (from the root of a v0.3.10 tree with cores/cpm in place) makes two edits, a second run changes nothing: `tools/check_core_id.py` PAIRS (the id of the register block
+`python3 cores/cpm/tools/register.py` (from the root of a v0.4.0 tree with cores/cpm in place) makes two edits, a second run changes nothing: `tools/check_core_id.py` PAIRS (the id of the register block
 against the app's) and `host/layers.txt`, section ignore: (`cores/cpm`; ci/layers_check.sh wants every file of cores/ in one section).
 0.3.10 has only diag and the DDT demo in its tree, so lines 2 to 4 of the 0.3.0 list below (logos, rtl_check case, release notes) have no neighbours to stand beside and are not applied.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Applies the registration of the CP/M core (cores/cpm/app/REGISTRATION.md) to a TRX64U-MultiCore v0.3.10 checkout.
+"""Applies the registration of the CP/M core (cores/cpm/app/REGISTRATION.md) to a TRX64U-MultiCore v0.4.0 checkout.
 
   python3 cores/cpm/tools/register.py [--root <checkout>]
 
@@ -25,7 +25,7 @@ def main():
     ap.add_argument("--root", default=os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")))
     a = ap.parse_args()
     if not os.path.isfile(os.path.join(a.root, "tools/core_move.py")) or os.path.isdir(os.path.join(a.root, "cores/zx")):
-        sys.exit("register: %s is not a MultiCore 0.3.10 tree (0.3.5: branch mc-0.3.5)" % a.root)
+        sys.exit("register: %s is not a MultiCore 0.4.0 tree (0.3.5: branch mc-0.3.5)" % a.root)
     texts, rc = {}, 0
     for f, old, new in EDITS:
         with open(os.path.join(a.root, f), encoding="utf-8", newline="") as h:

@@ -6,14 +6,14 @@ It is a port of [cpm-chameleon64](https://github.com/omnicron-c64/cpm-chameleon6
 [TRX64U-MultiCore](https://github.com/jondalar/TRX64U-MultiCore) host. It is a large (flat, `.cfw`) core: host and core
 are one bitstream. Credits: [CREDITS.md](CREDITS.md).
 
-Status: experimental, core id `cpm`. v0.3.10 is tested on a C64 Ultimate with host 0.3.10 (2026-12-28: works). The details below were noted with
+Status: experimental, core id `cpm`. v0.4.0 runs on a C64 Ultimate (XC7A50T, 2026-12-30). The XC7A100T file has not been tested on hardware yet. The details below were noted with
 earlier versions, up to host 0.3.5: CP/M 3 boots the upstream v0.7 system
 disk unchanged; disks A: and B:, DATE/TIME from the C64U clock, and a Wyse-60 in native mode at 38400 baud on a physical
 SwiftLink-232 work (WordStar 4 at 80x24 and 132x42); the µPD7220 graphics (NOEL, GSXDEMO) and the optional Wyse-60 font
 work. The mouse works (tested with DR Draw). Not yet: 1571/1581 drives on the IEC port, disks C: and D:.
 
 ## Install
-Download `cpm.cor` from the [latest release](../../releases/latest/download/cpm.cor) and put it in the cores folder of the host.
+Download the file for your FPGA from the [latest release](../../releases/latest): `cpm.cor` for the XC7A50T (C64 Ultimate) or `cpm_100T.cor` for the XC7A100T (the host refuses the other one), and put it as `cpm.cor` in the cores folder of the host.
 
 ## What you must supply
 The CP/M system disk is not included here. Download `CPM3A.IMG` (8 MB) from the upstream
@@ -65,11 +65,11 @@ file yourself from your own copy, once.
    checks it by reading it back, and switches; **Font: Standard** switches back.
 
 ## Build
-This repository is an overlay of a TRX64U-MultiCore **v0.3.10** tree (`cores/cpm/...`). Copy it over a checkout of that
+This repository is an overlay of a TRX64U-MultiCore **v0.4.0** tree (`cores/cpm/...`). Copy it over a checkout of that
 tag on a new branch, register the core (`python3 cores/cpm/tools/register.py`), commit, and build. `build_core.sh`
 packs the shared app, which has no code of this core: use `cores/cpm/tools/build_ownapp.sh cpm <checkout>` instead
 (build, link the core's own app with `tools/sdk_core_app.sh`, pack with `tools/pack_large_cor.sh`; Vivado 2024.1, about
-35 min). Benches: `cores/cpm/sim/run_*.sh` (iverilog). See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+35 min; for the XC7A100T `tools/mono_part.py` of the tree exchanges the chip). Benches: `cores/cpm/sim/run_*.sh` (iverilog). See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Versioning
 A release `vX.Y.Z` is built and tested against TRX64U-MultiCore host `X.Y.Z` and runs only on that host.
@@ -81,6 +81,7 @@ A release `vX.Y.Z` is built and tested against TRX64U-MultiCore host `X.Y.Z` and
 | v0.3.0 | 0.3.0 (same features as rc3b, built on the 0.3.0 release) |
 | v0.3.5 | 0.3.5 (Video system setting; A/V port at 60 Hz; host shell copy from 0.3.5) |
 | v0.3.10 | 0.3.10 (app from SDK 0.9.0; Reset and Restart Core first in F1; host shell copy still from 0.3.5) |
+| v0.4.0 | 0.4.0 (app from SDK 0.10.0; first file for the XC7A100T; the gateware is unchanged) |
 
 ## Licence
 GPL-3.0, see [LICENSE](LICENSE); bundled parts keep their own notices (`cores/cpm/rtl/NOTICE`).

@@ -3,7 +3,7 @@
 Condensed from the plan and build-steps documents of the development repository.
 
 ## Architecture
-- Core id `cpm`, large (flat, `.cfw`) core on the TRX64U-MultiCore 0.3.10 host (0.3.5 for v0.3.5, 0.3.0 up to v0.3.0); descriptor `cores/cpm/mono/core.toml`.
+- Core id `cpm`, large (flat, `.cfw`) core on the TRX64U-MultiCore 0.4.0 host (0.3.10 for v0.3.10, 0.3.5 for v0.3.5, 0.3.0 up to v0.3.0); descriptor `cores/cpm/mono/core.toml`.
   The core app is the 0.3.0 kind: `cores/cpm/app/{desc.toml,gateware.toml,sdk.toml,lib/cpm.cc}`, linked from the SDK.
 - Machine on cpu_clk 100 MHz with clock enables (`cpm_clk.v`): T80 Z80 at 4.2 / 8.4 / 16.8 MHz (T80 -> T80 paths are
   4-clock multicycle paths, `cores/cpm/cpm_timing.tcl`), pixel 25.2 MHz, SN76489 3.58 MHz, 1 MHz timer.
@@ -22,7 +22,7 @@ Condensed from the plan and build-steps documents of the development repository.
 ## Build (on the VM)
 One checkout per core (other cores' work switches the branch of a shared checkout):
 ```
-git clone -q -b cpm-core <your TRX64U-MultiCore checkout or fork at v0.3.10> ~/trx-cpm   # or: git checkout -b cpm-core v0.3.10
+git clone -q -b cpm-core <your TRX64U-MultiCore checkout or fork at v0.4.0> ~/trx-cpm   # or: git checkout -b cpm-core v0.4.0
 rsync -a <this repository>/cores/cpm/ ~/trx-cpm/cores/cpm/
 cd ~/trx-cpm && python3 cores/cpm/tools/register.py && git add -A && git commit -m "cpm core"
 install -m 755 cores/cpm/tools/build_ownapp.sh ~/bin/ && build_ownapp.sh cpm ~/trx-cpm
@@ -70,3 +70,4 @@ end
   60 Hz; WNS +0.136 ns. Tested on the C64U: works, video as expected.
 - v0.3.10 (2026-12-28): moved to the 0.3.10 release, app from SDK 0.9.0. The host shell copy stays the one of v0.3.5, the last release whose `host/` can carry a
   core (reasons in `cores/cpm/tools/gen_mono.py`); WNS +0.220 ns. Tested on the C64U: works.
+- v0.4.0 (2026-12-30): moved to the 0.4.0 release, app from SDK 0.10.0, files for the XC7A50T (bitstream of v0.3.10) and the XC7A100T (WNS +0.148 ns, not tested on hardware). The XC7A50T runs on the C64U.
