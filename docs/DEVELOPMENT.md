@@ -70,4 +70,4 @@ end
   60 Hz; WNS +0.136 ns. Tested on the C64U: works, video as expected.
 - v0.3.10 (2026-12-28): moved to the 0.3.10 release, app from SDK 0.9.0. The host shell copy stays the one of v0.3.5, the last release whose `host/` can carry a
   core (reasons in `cores/cpm/tools/gen_mono.py`); WNS +0.220 ns. Tested on the C64U: works.
-- v0.4.0 (2026-12-30): moved to the 0.4.0 release, app from SDK 0.10.0, files for the XC7A50T (bitstream of v0.3.10) and the XC7A100T (WNS +0.148 ns, not tested on hardware). The XC7A50T runs on the C64U.
+- v0.4.0 (2026-12-30): moved to the 0.4.0 release, app from SDK 0.10.0, files for the XC7A50T (bitstream of v0.3.10) and the XC7A100T (WNS +0.148 ns). Both run on real hardware.

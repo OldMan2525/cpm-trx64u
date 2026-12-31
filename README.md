@@ -6,7 +6,7 @@ It is a port of [cpm-chameleon64](https://github.com/omnicron-c64/cpm-chameleon6
 [TRX64U-MultiCore](https://github.com/jondalar/TRX64U-MultiCore) host. It is a large (flat, `.cfw`) core: host and core
 are one bitstream. Credits: [CREDITS.md](CREDITS.md).
 
-Status: experimental, core id `cpm`. v0.4.0 runs on a C64 Ultimate (XC7A50T, 2026-12-30). The XC7A100T file has not been tested on hardware yet. The details below were noted with
+Status: experimental, core id `cpm`. v0.4.0 runs on a C64 Ultimate (XC7A50T, 2026-12-30). The XC7A100T file runs on real hardware too (2026-12-31), the same as the other one. The details below were noted with
 earlier versions, up to host 0.3.5: CP/M 3 boots the upstream v0.7 system
 disk unchanged; disks A: and B:, DATE/TIME from the C64U clock, and a Wyse-60 in native mode at 38400 baud on a physical
 SwiftLink-232 work (WordStar 4 at 80x24 and 132x42); the µPD7220 graphics (NOEL, GSXDEMO) and the optional Wyse-60 font
